@@ -26,6 +26,18 @@ A browser host needs explicit data providers. User-granted files, directory sele
 
 Record a capability matrix, browser/access matrix and modernization backlog with evidence. Potential upstream work includes module/package delivery, dependency and renderer upgrades, typed public APIs, worker/streaming support, memory cleanup, tests and accessible examples; these are audit questions until inspected. Review contribution practices and license obligations before choosing an upstream contribution or maintained fork. The first deliverable is a scoped issue and reproducible standalone/embedded proof of concept, followed by a recommendation and separately scoped implementation work.
 
+### Initial source comparison — November 26, 2026
+
+Research issue [#47](https://github.com/dlq/bids-explorer/issues/47) now tracks the investigation. The [source/API comparison](docs/evidence/brainbrowser/REPORT.md) pins BrainBrowser revision `671e08bf3581ed72bcf68114ee867dde4fe713c4` (manifest 2.5.6) against BIDS Explorer 1.5.0 with NiiVue 0.69.0. It records existing APIs, likely integration work and upstream gaps. This was source inspection only: no browser parity, correctness, performance or persistence claim follows.
+
+BrainBrowser already provides slice navigation, coordinate/value access, time-indexed volume data, demo playback and useful surface/scalar/picking capabilities, including GIFTI and FreeSurfer loaders. Its standard loader waits for complete files; no equivalent 3D voxel renderer or crosshair cutaway was found in the reviewed modules. A crosshair-linked plot appears feasible over the existing voxel/time API but needs integration and coordinate tests. Modified three.js r69, whole-file loading/inflation, global keyboard/render lifecycle, packaging and AGPL distribution choices are concrete modernization review points. The next experiment is a small same-data standalone/embedded harness, with numerical correctness and independent-instance teardown checked before performance or renderer replacement decisions.
+
+### First embedding prototype — November 26, 2026
+
+The [runtime follow-up](docs/evidence/brainbrowser/REPORT.md#embedding-prototype-follow-up--november-26-2026) records a local Custom Element with an isolated iframe and BrainBrowser/NiiVue adapters. Both viewers consumed identical known-value 3D/24-volume NIfTI-1 phantoms. Chromium checks passed for slice rendering, five-position coordinate/value/signal parity, physical entry, slice and plot interaction, playback/slider synchronization, separate instances and remove/recreate behavior. Requested 2 and 10 volumes/s measured about 1.99 and 9.60 on this small fixture. Adapter axis ordering required an explicit correction caught by the physical-coordinate form test.
+
+The prototype used complete buffers. Temporary cleanup removed most runnable prototype files and raw artifacts before the December 1 documentation commit; the report and surviving narrow-layout screenshot are preserved. Rebuild a durable harness before continuing. The experiment does not establish clinical/oblique-image correctness, progressive or archive/SSH access, broad browser/accessibility support or memory reclamation. The report retains the environment, checks, scope limits and next experiments. No production viewer or upstream library was changed.
+
 ## Viewer and BIDS-tool comparison — November 8, 2026
 
 This comparison used official tool documentation and BIDS Explorer's current source/user reference. It was not a hands-on usability or performance benchmark. The recommendations below are product judgments for a read-only explorer; another tool's feature does not establish our implementation, compatibility or performance.
