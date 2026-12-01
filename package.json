@@ -398,9 +398,10 @@
   },
   "overrides": {
     "serialize-javascript": "^7.1.4",
-    "minimatch": "^11.0.5",
-    "glob": "^14.0.4",
-    "diff": "^8.0.3"
+    "minimatch": "^11.0.8",
+    "glob": "^14.0.6",
+    "diff": "^8.0.3",
+    "cross-spawn": "^7.1.0"
   },
   "activationEvents": [
     "onStartupFinished"
