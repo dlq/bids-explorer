@@ -1,12 +1,12 @@
-import { setImmediate } from 'node:timers/promises';
-import { entryKey, type DirectoryEntry } from './directory';
-import { interpretEntry } from './entities';
+import { yieldTask } from './yieldTask.js';
+import { entryKey, orderEntries, type DirectoryEntry } from './directory.js';
+import { interpretEntry } from './entities.js';
 import {
   displayEntryLabel,
   displayFileDetails,
   displayFileType,
   type TreeDescription,
-} from './treeDescriptions';
+} from './treeDescriptions.js';
 import type { InheritanceResult } from './inheritance';
 
 export interface Acquisition {
@@ -54,7 +54,7 @@ export async function groupAcquisitions(
   const candidates: Candidate[] = [];
   for (let i = 0; i < entries.length; i++) {
     if (i % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     const parsed = candidate(entries[i]);
@@ -98,6 +98,39 @@ export async function groupAcquisitions(
     const members = grouped.get(entryKey(entry));
     return [members ? { image: entry, members } : entry] as (DirectoryEntry | Acquisition)[];
   });
+}
+
+/** Project a complete BIDS branch into the same ordered rows for desktop and web. */
+export async function projectAcquisitionRows(
+  children: readonly DirectoryEntry[],
+  complete: boolean,
+  signal: AbortSignal,
+): Promise<readonly (DirectoryEntry | Acquisition)[]> {
+  const projected = complete
+    ? await groupEchoCollections(await groupAcquisitions(children, signal), signal)
+    : children;
+  const entry = (row: DirectoryEntry | Acquisition) => ('image' in row ? row.image : row);
+  const byKey = new Map(projected.map((row) => [entryKey(entry(row)), row]));
+  const anchors = projected.map((row): DirectoryEntry =>
+    'image' in row
+      ? { ...row.image, kind: 'directory' }
+      : row.metadataVersions
+        ? { ...row, kind: 'file' }
+        : row,
+  );
+  const original = (anchor: DirectoryEntry) => entry(byKey.get(entryKey(anchor))!);
+  const ordered = await orderEntries(anchors, signal, true, (a, b) =>
+    compareLogicalEntries(original(a), original(b)),
+  );
+  return ordered.map((anchor) => byKey.get(entryKey(anchor))!);
+}
+
+export function acquisitionResourceLabel(entry: DirectoryEntry): string {
+  if (entry.name.endsWith('_events.json')) return 'Event definitions';
+  if (entry.name.endsWith('.json')) return 'Original JSON';
+  if (entry.name.endsWith('.bval')) return 'B-values';
+  if (entry.name.endsWith('.bvec')) return 'B-vectors';
+  return 'Events';
 }
 
 const collator = new Intl.Collator('en', { numeric: true });
@@ -155,7 +188,7 @@ export async function groupEchoCollections(
   const blocked = new Set<string>();
   for (let i = 0; i < rows.length; i++) {
     if (i % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     const row = rows[i];

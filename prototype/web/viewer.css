@@ -32,3 +32,12 @@ canvas.niivue {
   justify-content: center;
   gap: 10px;
 }
+#play {
+  font: inherit;
+  color: inherit;
+  background: #172636;
+  border: 1px solid #64788d;
+  border-radius: 4px;
+  padding: 2px 8px;
+  cursor: pointer;
+}

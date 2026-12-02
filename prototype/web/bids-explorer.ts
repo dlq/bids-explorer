@@ -1,4 +1,20 @@
-import { isRecognizedBidsEntry } from '../../src/core/directory.js';
+import { parseTable } from '../../src/core/tables.js';
+import {
+  describeEntry,
+  recognizableEntries,
+  type DirectoryEntry,
+} from '../../src/core/directory.js';
+import {
+  acquisitionResourceLabel,
+  acquisitionSummary,
+  projectAcquisitionRows,
+  type Acquisition,
+} from '../../src/core/acquisitions.js';
+import {
+  displayEntryLabel,
+  displayFileDetails,
+  displayFileType,
+} from '../../src/core/treeDescriptions.js';
 import { imageLimit, inspectMetadata, readMember } from './provider.js';
 import type { DatasetProvider, Member } from './provider.js';
 
@@ -36,7 +52,9 @@ export class BidsExplorer extends HTMLElement {
     css.rel = 'stylesheet';
     css.href = new URL('./explorer.css', import.meta.url).href;
     this.#shadow.append(css, template.content.cloneNode(true));
-    this.#get('#backend').addEventListener('change', () => this.#openScan());
+    this.#get('#backend').addEventListener('change', () => {
+      if (this.#scan && /\.nii(?:\.gz)?$/i.test(this.#scan.path)) void this.#openScan();
+    });
   }
 
   get provider() {
@@ -101,28 +119,54 @@ export class BidsExplorer extends HTMLElement {
       const { members, coverage } = await provider.list(path, signal);
       signal.throwIfAborted();
       const list = document.createElement('ul');
-      const visible = members.filter((member) => {
-        if (member.kind === 'file' && !/\.nii(?:\.gz)?$/i.test(member.path)) return false;
-        return isRecognizedBidsEntry({
+      const originals = new Map<DirectoryEntry, Member>();
+      const entries = members.map((member): DirectoryEntry => {
+        const entry = {
           datasetUri: provider.id,
           uri: member.id,
           name: member.path.split('/').at(-1)!,
           relativePath: member.path,
           kind: member.kind,
-        });
+        };
+        originals.set(entry, member);
+        return entry;
       });
+      const visible = await recognizableEntries(entries, signal);
+      const projected = await projectAcquisitionRows(visible, coverage === 'complete', signal);
+      const labelKey = (entry: DirectoryEntry) =>
+        JSON.stringify([
+          displayEntryLabel(entry),
+          displayFileDetails(entry),
+          displayFileType(entry) ?? describeEntry(entry),
+        ]);
       const counts = new Map<string, number>();
-      for (const member of visible) counts.set(member.path, (counts.get(member.path) ?? 0) + 1);
-      for (const member of visible) {
-        const label = member.path.split('/').at(-1)!;
+      const pathCounts = new Map<string, number>();
+      for (const entry of visible) {
+        const key = labelKey(entry);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+        pathCounts.set(entry.relativePath, (pathCounts.get(entry.relativePath) ?? 0) + 1);
+      }
+      for (const row of projected) {
+        const entry = 'image' in row ? row.image : row;
+        const member = originals.get(entry)!;
+        const display = displayEntryLabel(entry);
+        const label = counts.get(labelKey(entry))! > 1 ? entry.name : display;
+        const role = displayFileType(entry) ?? describeEntry(entry);
+        const description = [
+          displayFileDetails(entry),
+          role === label || role === 'file' ? '' : role,
+        ].filter(Boolean);
+        if (pathCounts.get(entry.relativePath)! > 1) description.push(member.source, member.id);
         const item = document.createElement('li');
         list.append(item);
-        if (member.kind === 'directory') {
+        if ('image' in row) {
+          item.append(this.#acquisition(row, originals, label, description, signal));
+        } else if (member.kind === 'directory') {
           // Providers expose one merged logical directory for each path.
           const folder = document.createElement('details');
           const summary = document.createElement('summary');
           const contents = document.createElement('div');
-          summary.textContent = label;
+          this.#labelRow(summary, label, description, entry);
           folder.append(summary, contents);
           item.append(folder);
           folder.addEventListener(
@@ -134,14 +178,7 @@ export class BidsExplorer extends HTMLElement {
             { signal },
           );
         } else {
-          const button = document.createElement('button');
-          button.type = 'button';
-          button.textContent =
-            counts.get(member.path)! > 1 ? `${label} · ${member.source} (${member.id})` : label;
-          button.title = member.path;
-          button.setAttribute('aria-pressed', 'false');
-          button.addEventListener('click', () => this.#select(member, button), { signal });
-          item.append(button);
+          item.append(this.#fileRow(entry, member, label, description, signal));
         }
       }
       container.replaceChildren(list);
@@ -150,7 +187,7 @@ export class BidsExplorer extends HTMLElement {
         note.textContent =
           coverage === 'incomplete'
             ? 'Directory listing is incomplete.'
-            : 'No scans or folders to show.';
+            : 'No BIDS entries to show.';
         container.append(note);
       }
     } catch (error) {
@@ -158,7 +195,115 @@ export class BidsExplorer extends HTMLElement {
     }
   }
 
-  #select(scan: Member, button: HTMLButtonElement) {
+  #fileRow(
+    entry: DirectoryEntry,
+    member: Member,
+    label: string,
+    description: string[],
+    signal: AbortSignal,
+    metadataOnly = false,
+  ) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    this.#labelRow(button, label, description, entry);
+    if (metadataOnly) {
+      button.dataset.metadataFor = entry.relativePath;
+      delete button.dataset.path;
+    }
+    button.setAttribute('aria-pressed', 'false');
+    button.addEventListener('click', () => this.#select(member, button, metadataOnly), { signal });
+    return button;
+  }
+
+  #acquisition(
+    acquisition: Acquisition,
+    originals: Map<DirectoryEntry, Member>,
+    label: string,
+    description: string[],
+    signal: AbortSignal,
+  ): HTMLDetailsElement {
+    const group = document.createElement('details');
+    const summary = document.createElement('summary');
+    const image = acquisition.image;
+    this.#labelRow(summary, label, description, image);
+    summary.dataset.acquisition = image.relativePath;
+    delete summary.dataset.path;
+    group.append(summary);
+    const children = document.createElement('ul');
+    group.append(children);
+    const append = (node: HTMLElement) => {
+      const child = document.createElement('li');
+      child.append(node);
+      children.append(child);
+    };
+    group.addEventListener(
+      'toggle',
+      () => {
+        if (!group.open || children.hasChildNodes()) return;
+        if (acquisition.echoes) {
+          for (const member of acquisition.members)
+            append(
+              this.#fileRow(member, originals.get(member)!, displayEntryLabel(member), [], signal),
+            );
+          for (const echo of acquisition.echoes) {
+            const detail = displayFileDetails(echo.image)
+              .split(' · ')
+              .find((value) => value.startsWith('Echo '));
+            append(
+              this.#acquisition(
+                echo,
+                originals,
+                detail ?? displayEntryLabel(echo.image),
+                [],
+                signal,
+              ),
+            );
+          }
+        } else {
+          const original = originals.get(image)!;
+          append(this.#fileRow(image, original, 'Image', ['NIfTI image'], signal));
+          append(
+            this.#fileRow(
+              image,
+              original,
+              'Acquisition metadata',
+              ['Including inherited values'],
+              signal,
+              true,
+            ),
+          );
+          for (const member of acquisition.members)
+            append(
+              this.#fileRow(
+                member,
+                originals.get(member)!,
+                acquisitionResourceLabel(member),
+                [],
+                signal,
+              ),
+            );
+        }
+      },
+      { signal },
+    );
+    return group;
+  }
+
+  #labelRow(row: HTMLElement, label: string, description: string[], entry: DirectoryEntry) {
+    row.classList.add('tree-row');
+    row.dataset.path = entry.relativePath;
+    row.title = entry.relativePath;
+    const icon = document.createElement('span');
+    icon.className = entry.kind === 'directory' ? 'folder-icon' : 'file-icon';
+    icon.setAttribute('aria-hidden', 'true');
+    const primary = document.createElement('span');
+    primary.textContent = label;
+    const secondary = document.createElement('small');
+    secondary.textContent = description.join(' · ');
+    row.append(icon, primary, secondary);
+  }
+
+  #select(scan: Member, button: HTMLButtonElement, metadataOnly: boolean) {
     this.#scan = scan;
     this.#selected?.setAttribute('aria-pressed', 'false');
     this.#selected = button;
@@ -172,8 +317,18 @@ export class BidsExplorer extends HTMLElement {
       }),
     );
     if (this.#scan !== scan || !this.isConnected) return;
-    void this.#showMetadata(this.#provider!, scan);
-    void this.#openScan();
+    if (/\.nii(?:\.gz)?$/i.test(scan.path)) {
+      void this.#showMetadata(this.#provider!, scan);
+      if (metadataOnly) {
+        this.#imageRequest?.abort();
+        this.#get('#viewer').replaceChildren();
+        this.#get('#image-status').textContent = '';
+      } else void this.#openScan();
+    } else {
+      this.#metadataRequest?.abort();
+      this.#get('#metadata').textContent = 'Select a scan to inspect its inherited metadata.';
+      void this.#openFile(scan);
+    }
   }
 
   async #showMetadata(provider: DatasetProvider, scan: Member) {
@@ -189,6 +344,12 @@ export class BidsExplorer extends HTMLElement {
       const note = document.createElement('p');
       note.textContent = `Scan source: ${scan.source} (revision ${scan.revision})`;
       panel.append(note);
+      const overview = acquisitionSummary(result);
+      if (overview) {
+        const description = document.createElement('p');
+        description.textContent = overview.text;
+        panel.append(description);
+      }
       if (result.issues.length || !result.fields.length) {
         const status = document.createElement('p');
         status.textContent = result.issues.join(' · ') || 'No applicable metadata fields.';
@@ -207,7 +368,18 @@ export class BidsExplorer extends HTMLElement {
       for (const field of result.fields) {
         const row = body.insertRow();
         row.insertCell().textContent = field.key;
-        row.insertCell().textContent = field.value.valueText;
+        const value = row.insertCell();
+        if (field.value.valueText.length > 120) {
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          summary.textContent = 'Show recorded value';
+          const full = document.createElement('pre');
+          full.textContent = field.value.valueText;
+          details.append(summary, full);
+          value.append(details);
+        } else {
+          value.textContent = field.value.valueText;
+        }
         const provenance = row.insertCell();
         for (const value of [...field.history].reverse()) {
           const member = originals.get(value.sourceUri)!;
@@ -222,6 +394,69 @@ export class BidsExplorer extends HTMLElement {
     }
   }
 
+  async #openFile(member: Member) {
+    this.#imageRequest?.abort();
+    this.#imageRequest = new AbortController();
+    const { signal } = this.#imageRequest;
+    this.#get('#viewer').replaceChildren();
+    const status = this.#get('#image-status');
+    status.textContent = 'Opening file…';
+    try {
+      if (
+        !/\.(?:json|tsv|md|txt|bval|bvec)$|(?:^|\/)(?:README|CHANGES|LICENSE)$/i.test(member.path)
+      ) {
+        status.textContent = 'A browser preview is unavailable for this file type.';
+        return;
+      }
+      const bytes = await readMember(this.#provider!, member, 1024 * 1024, signal);
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+      const viewer = this.#get('#viewer');
+      if (member.path.endsWith('.tsv')) {
+        const parsed = await parseTable(
+          {
+            text,
+            sourceUri: member.id,
+            revision: { size: bytes.byteLength, modifiedAt: 0 },
+            capturedAt: new Date().toISOString(),
+          },
+          signal,
+        );
+        signal.throwIfAborted();
+        const table = document.createElement('table');
+        const headers = table.createTHead().insertRow();
+        for (const label of parsed.columns) {
+          const cell = document.createElement('th');
+          cell.scope = 'col';
+          cell.textContent = label;
+          headers.append(cell);
+        }
+        const body = table.createTBody();
+        for (const row of parsed.rows.slice(0, 100)) {
+          const rendered = body.insertRow();
+          for (const cell of row.cells) rendered.insertCell().textContent = cell;
+        }
+        const scroll = document.createElement('div');
+        scroll.className = 'table-preview';
+        scroll.tabIndex = 0;
+        scroll.setAttribute('aria-label', 'Table preview');
+        scroll.append(table);
+        viewer.append(scroll);
+        if (parsed.rows.length > 100) {
+          const limit = document.createElement('p');
+          limit.textContent = `Showing 100 of ${parsed.rows.length} rows.`;
+          viewer.append(limit);
+        }
+      } else {
+        const preview = document.createElement('pre');
+        preview.textContent = text;
+        viewer.append(preview);
+      }
+      status.textContent = `Source: ${member.source}`;
+    } catch (error) {
+      if (!signal.aborted) status.textContent = `Could not preview file. ${String(error)}`;
+    }
+  }
+
   async #openScan() {
     this.#imageRequest?.abort();
     this.#imageRequest = new AbortController();
@@ -229,7 +464,7 @@ export class BidsExplorer extends HTMLElement {
     const viewer = this.#get('#viewer');
     const status = this.#get('#image-status');
     viewer.replaceChildren();
-    if (!this.#scan || !this.#provider) return;
+    if (!this.#scan || !this.#provider || !/\.nii(?:\.gz)?$/i.test(this.#scan.path)) return;
     const scan = this.#scan;
     const backend = this.#get<HTMLSelectElement>('#backend').value;
     status.textContent = `Opening scan in ${backend}…`;

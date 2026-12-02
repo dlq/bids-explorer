@@ -1,4 +1,33 @@
 import './bids-explorer.js';
+import { folderProvider } from './folder-provider.js';
 import { syntheticProvider } from './synthetic.js';
 
-document.querySelector('bids-explorer')!.provider = syntheticProvider();
+const explorer = document.querySelector('bids-explorer')!;
+const picker = document.querySelector<HTMLInputElement>('#dataset-folder')!;
+const status = document.querySelector('#folder-status')!;
+let request: AbortController | undefined;
+explorer.provider = syntheticProvider();
+
+picker.addEventListener('change', async () => {
+  request?.abort();
+  request = new AbortController();
+  const { signal } = request;
+  const files = Array.from(picker.files ?? []);
+  picker.value = '';
+  if (!files.length) return;
+  status.textContent = 'Reading folder listing…';
+  try {
+    const provider = await folderProvider(files, signal);
+    signal.throwIfAborted();
+    explorer.provider = provider;
+    status.textContent = '';
+  } catch (error) {
+    if (!signal.aborted) status.textContent = String(error);
+  }
+});
+
+document.querySelector('#synthetic')!.addEventListener('click', () => {
+  request?.abort();
+  explorer.provider = syntheticProvider();
+  status.textContent = '';
+});

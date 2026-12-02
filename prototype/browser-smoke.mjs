@@ -19,11 +19,18 @@ try {
   });
   await page.goto(url);
   assert.match(await page.title(), /BIDS Explorer/);
+  const row = (path) => page.locator(`[data-path="${path}"]`);
 
-  await page.getByText('sub-01', { exact: true }).click();
-  await page.getByText('ses-01', { exact: true }).click();
-  await page.getByText('func', { exact: true }).click();
-  await page.getByRole('button', { name: /bold\.nii/ }).click();
+  const acquisition = (path) => page.locator(`[data-acquisition="${path}"]`);
+  const openScan = async (path) => {
+    await acquisition(path).click();
+    await row(path).click();
+  };
+
+  await row('sub-01').click();
+  await row('sub-01/ses-01').click();
+  await row('sub-01/ses-01/func').click();
+  await openScan('sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.nii');
 
   for (const backend of ['NiiVue', 'BrainBrowser']) {
     await page.getByLabel('Viewer').selectOption(backend);
@@ -33,6 +40,10 @@ try {
     assert.equal(await viewer.locator('canvas').count(), backend === 'BrainBrowser' ? 3 : 1);
     await viewer.getByRole('slider').press('ArrowRight');
     assert.equal(await viewer.locator('output').textContent(), '2 / 8');
+    await viewer.getByRole('button', { name: 'Play', exact: true }).click();
+    await viewer.getByText('3 / 8', { exact: true }).waitFor();
+    await viewer.getByRole('button', { name: 'Pause', exact: true }).click();
+    assert.equal(await viewer.getByRole('button', { name: 'Play', exact: true }).isVisible(), true);
     if (screenshots) await page.screenshot({ path: resolve(screenshots, `${backend}.png`) });
   }
 
@@ -100,13 +111,13 @@ try {
   });
   await page.getByText('Alternate provider').waitFor();
   assert.equal(await page.locator('iframe').count(), 0);
-  await page.getByText('sub-01', { exact: true }).click();
-  await page.getByText('ses-01', { exact: true }).click();
-  await page.getByText('func', { exact: true }).click();
-  await page.getByRole('button', { name: /bold\.nii/ }).click();
+  await row('sub-01').click();
+  await row('sub-01/ses-01').click();
+  await row('sub-01/ses-01/func').click();
+  await openScan('sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.nii');
   await page.locator('aside[data-pending="yes"]').waitFor();
-  await page.getByText('anat', { exact: true }).click();
-  await page.getByRole('button', { name: /T1w\.nii/ }).click();
+  await row('sub-01/ses-01/anat').click();
+  await openScan('sub-01/ses-01/anat/sub-01_ses-01_T1w.nii');
   await page.locator('aside[data-cancelled="yes"][data-selection$="_T1w.nii"]').waitFor();
   await page.getByText('BrainBrowser ready.', { exact: true }).waitFor({ timeout: 15_000 });
   assert.equal(await frame.getByRole('slider').count(), 0);
@@ -114,6 +125,39 @@ try {
     await page.getByRole('row', { name: /MagneticFieldStrength/ }).textContent(),
     /T1w\.json/,
   );
+  if (process.env.BIDS_WEB_DS000114) {
+    await page.goto(url);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.locator('#dataset-folder').setInputFiles(process.env.BIDS_WEB_DS000114);
+    await row('participants.tsv').click();
+    assert.match(await page.locator('#viewer thead').textContent(), /participant_id/);
+    assert.match(await row('sub-01').textContent(), /01.*Participant/);
+    await row('sub-01').click();
+    await row('sub-01/ses-test').click();
+    assert.match(await row('sub-01/ses-test/func').textContent(), /Functional/);
+    await row('sub-01/ses-test/func').click();
+    const scan = 'sub-01/ses-test/func/sub-01_ses-test_task-overtwordrepetition_bold.nii.gz';
+    assert.match(await acquisition(scan).textContent(), /BOLD.*NIfTI image/);
+    await acquisition(scan).click();
+    await page.locator(`[data-metadata-for="${scan}"]`).click();
+    assert.match(await page.getByRole('row', { name: /RepetitionTime/ }).textContent(), /5\.0/);
+    assert.equal(await page.locator('iframe').count(), 0);
+    await row(scan).click();
+    for (const backend of ['NiiVue', 'BrainBrowser']) {
+      await page.getByLabel('Viewer').selectOption(backend);
+      await page.getByText(`${backend} ready.`, { exact: true }).waitFor({ timeout: 25_000 });
+      assert.match(
+        await page.getByRole('row', { name: /RepetitionTime/ }).textContent(),
+        /5\.0.*task-overtwordrepetition_bold\.json/,
+      );
+      assert.equal(await frame.getByRole('slider').isVisible(), true);
+      if (screenshots)
+        await page.screenshot({ path: resolve(screenshots, `ds000114-${backend}.png`) });
+    }
+    console.log(
+      'OpenNeuro ds000114: folder browsing, participants preview, inherited TR and both viewers passed.',
+    );
+  }
   assert.deepEqual(errors, []);
   console.log(
     `Chromium ${browser.version()}: both viewers, metadata, frames, resizing and provider replacement passed.`,

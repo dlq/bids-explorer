@@ -7,6 +7,7 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 ### Research prototype
 
 - Browse a synthetic BIDS study in an embeddable web component, inspect inherited metadata and provenance, and open scans in BrainBrowser or NiiVue.
+- Open a local BIDS folder in the web prototype and browse with the VS Code explorer’s readable labels, file details, ordering and acquisition groups. Inspect associated files and bounded tables, and play 4D scans.
 
 ## [1.5.0] - 2026-11-26
 

@@ -1,5 +1,5 @@
-import { combinedFolder, interpretEntry } from './entities';
-import { describeEntry, isBidsModality, type DirectoryEntry } from './directory';
+import { combinedFolder, interpretEntry } from './entities.js';
+import { describeEntry, isBidsModality, type DirectoryEntry } from './directory.js';
 import type { JsonMetadata, RecordedMetadataField } from './metadataTypes';
 import type { TableSnapshot } from './tableTypes';
 import type { SourceRevision } from './sourceRevision';

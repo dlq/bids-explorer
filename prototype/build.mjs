@@ -26,6 +26,7 @@ async function stage(source, destination = source) {
 for (const name of [
   'bids-explorer',
   'brainbrowser',
+  'folder-provider',
   'demo',
   'niivue',
   'provider',
@@ -33,7 +34,16 @@ for (const name of [
   'viewer',
 ])
   await stage(`out/browser/prototype/prototype/web/${name}.js`, `prototype/web/${name}.js`);
-for (const name of ['directory', 'entities', 'inheritance', 'metadata', 'yieldTask'])
+for (const name of [
+  'acquisitions',
+  'directory',
+  'entities',
+  'inheritance',
+  'metadata',
+  'treeDescriptions',
+  'tables',
+  'yieldTask',
+])
   await stage(`out/browser/prototype/src/core/${name}.js`, `src/core/${name}.js`);
 for (const name of ['index.html', 'viewer.html', 'explorer.css', 'viewer.css', 'demo.css'])
   await stage(`prototype/web/${name}`);

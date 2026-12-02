@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import { inspectMetadata, readMember } from '../dist/bids-explorer-web/prototype/web/provider.js';
 import { syntheticProvider } from '../dist/bids-explorer-web/prototype/web/synthetic.js';
 
+import { folderProvider } from '../dist/bids-explorer-web/prototype/web/folder-provider.js';
+
 const signal = new AbortController().signal;
 const folder = 'sub-01/ses-01/func';
 
@@ -78,4 +80,29 @@ test('rejects oversized, stale and cancelled reads', async () => {
     },
   };
   await assert.rejects(readMember(delayed, scan, 1024, request.signal), { name: 'AbortError' });
+});
+
+test('local folder files preserve paths and revision and reject mismatched selections', async () => {
+  function picked(path, text) {
+    const file = new File([text], path.split('/').at(-1), { lastModified: 1 });
+    Object.defineProperty(file, 'webkitRelativePath', { value: path });
+    return file;
+  }
+  const description = picked('study/dataset_description.json', '{}');
+  const sidecar = picked('study/sub-01/anat/sub-01_T1w.json', '{"EchoTime":0.001}');
+  const provider = await folderProvider([description, sidecar], signal);
+  assert.equal(provider.name, 'study');
+  assert.deepEqual(
+    (await provider.list('', signal)).members.map(({ path }) => path),
+    ['dataset_description.json', 'sub-01'],
+  );
+  const [member] = (await provider.list('sub-01/anat', signal)).members;
+  assert.match(new TextDecoder().decode(await provider.read(member, 32, signal)), /EchoTime/);
+  await assert.rejects(provider.read(member, 1, signal), /size limit/);
+  await assert.rejects(provider.read({ ...member, revision: 'old' }, 32, signal), /revision/);
+  await assert.rejects(folderProvider([sidecar], signal), /dataset_description/);
+  await assert.rejects(
+    folderProvider([description, picked('other/README', '')], signal),
+    /one BIDS dataset/,
+  );
 });

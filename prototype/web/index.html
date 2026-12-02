@@ -9,6 +9,15 @@
     <script type="module" src="./demo.js"></script>
   </head>
   <body>
-    <main><bids-explorer></bids-explorer></main>
+    <main>
+      <div class="dataset-picker">
+        <label
+          >Open a local BIDS folder <input id="dataset-folder" type="file" webkitdirectory
+        /></label>
+        <button type="button" id="synthetic">Use synthetic study</button>
+        <span id="folder-status" role="status"></span>
+      </div>
+      <bids-explorer></bids-explorer>
+    </main>
   </body>
 </html>

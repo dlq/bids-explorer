@@ -2,6 +2,7 @@ import { imageLimit } from './provider.js';
 
 const mount = document.querySelector<HTMLElement>('#scan-canvas')!;
 const controls = document.querySelector<HTMLElement>('#frame-controls')!;
+const play = document.querySelector<HTMLButtonElement>('#play')!;
 const slider = document.querySelector<HTMLInputElement>('#frame')!;
 const position = document.querySelector<HTMLOutputElement>('#frame-position')!;
 
@@ -101,9 +102,33 @@ async function open(event: MessageEvent) {
       controls.hidden = false;
       slider.max = String(viewer.frames);
       position.value = `1 / ${viewer.frames}`;
+      const select = (frame: number) => {
+        viewer.selectFrame(frame - 1);
+        slider.value = String(frame);
+        position.value = `${frame} / ${viewer.frames}`;
+      };
+      let timer: number | undefined;
+      const stop = () => {
+        window.clearInterval(timer);
+        timer = undefined;
+        play.textContent = 'Play';
+      };
       slider.oninput = () => {
-        viewer.selectFrame(slider.valueAsNumber - 1);
-        position.value = `${slider.value} / ${viewer.frames}`;
+        stop();
+        select(slider.valueAsNumber);
+      };
+      play.onclick = () => {
+        if (timer !== undefined) {
+          stop();
+          return;
+        }
+        if (slider.valueAsNumber === viewer.frames) select(1);
+        play.textContent = 'Pause';
+        timer = window.setInterval(() => {
+          const next = slider.valueAsNumber + 1;
+          select(next);
+          if (next === viewer.frames) stop();
+        }, 500);
       };
     }
     port.postMessage({});
