@@ -1,4 +1,4 @@
-import type { SquashfsPageRead } from '../sources/squashfsDirectory';
+import type { SquashfsPageRead } from './squashfsPage';
 import type { PhysicalResource } from './resources';
 import { combinedFolder } from './entities.js';
 import type { SourceRevision } from './sourceRevision';

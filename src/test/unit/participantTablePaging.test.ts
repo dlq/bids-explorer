@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { truncateSync } from 'node:fs';
 import { test } from 'node:test';
 import { mkdtemp, open, rm, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -77,7 +78,7 @@ void test('participant paging checks 500,000 rows with bounded results, cancella
     await writeFile(path, 'participant_id\nsub-1\n');
     await assert.rejects(
       scanParticipantTable(uri, 0, '', signal, () => {
-        void truncate(path, 0);
+        truncateSync(path, 0);
       }),
       /changed|ended|header/,
     );
