@@ -1,0 +1,34 @@
+body {
+  margin: 0;
+  color: #e7eef6;
+  background: #0a1017;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+#scan-canvas {
+  display: flex;
+  min-height: 270px;
+  align-items: center;
+  justify-content: center;
+}
+#scan-canvas > div {
+  max-width: 100%;
+  text-align: center;
+}
+canvas {
+  max-width: 100%;
+}
+canvas.niivue {
+  width: 100%;
+  height: 270px;
+}
+#frame-controls {
+  padding: 8px 12px;
+}
+#frame-controls:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}

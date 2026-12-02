@@ -364,7 +364,9 @@
   },
   "scripts": {
     "build": "tsc -p . && tsc -p tsconfig.webview.json",
-    "typecheck": "tsc -p . --noEmit && tsc -p tsconfig.webview.json --noEmit",
+    "build:prototype": "tsc -p prototype && node prototype/build.mjs",
+    "test:prototype": "npm run build:prototype && node --test prototype/provider.test.mjs",
+    "typecheck": "tsc -p . --noEmit && tsc -p tsconfig.webview.json --noEmit && tsc -p prototype --noEmit",
     "lint": "eslint . --max-warnings 0",
     "test": "npm run build && node --test out/test/unit/*.test.js",
     "test:integration": "npm run build && vscode-test --coverage",

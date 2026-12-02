@@ -1,4 +1,4 @@
-import { setImmediate } from 'node:timers/promises';
+import { yieldTask } from './yieldTask.js';
 import type { TextSnapshot } from './textSnapshot';
 
 export const MAX_METADATA_FIELDS = 1000;
@@ -12,7 +12,7 @@ import type {
 export type { DatasetDescription, RecordedMetadataField } from './metadataTypes';
 
 async function yieldScan(signal: AbortSignal): Promise<void> {
-  await setImmediate();
+  await yieldTask();
   signal.throwIfAborted();
 }
 async function stringEnd(text: string, start: number, signal: AbortSignal): Promise<number> {
@@ -60,7 +60,7 @@ export async function parseJsonMetadata(
   const snapshot = Object.freeze({ ...input, revision: Object.freeze({ ...input.revision }) });
   if (snapshot.text.length > 1024 * 1024)
     throw new Error('Metadata preview is limited to 1 MiB of text.');
-  await setImmediate();
+  await yieldTask();
   signal.throwIfAborted();
   // Validate syntax only. Fields are then scanned losslessly instead of using the coerced object.
   const parsed: unknown = JSON.parse(snapshot.text);

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>BIDS scan viewer</title>
+    <link rel="stylesheet" href="./viewer.css" />
+    <script type="importmap">
+      { "imports": { "@niivue/niivue": "../vendor/niivue.js" } }
+    </script>
+    <script type="module" src="./viewer.js"></script>
+  </head>
+  <body>
+    <div id="scan-canvas"></div>
+    <div id="frame-controls" hidden>
+      <label for="frame">Volume</label>
+      <input id="frame" type="range" min="1" value="1" />
+      <output id="frame-position" for="frame"></output>
+    </div>
+  </body>
+</html>

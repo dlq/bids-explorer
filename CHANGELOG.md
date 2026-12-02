@@ -4,6 +4,10 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ## Unreleased
 
+### Research prototype
+
+- Browse a synthetic BIDS study in an embeddable web component, inspect inherited metadata and provenance, and open scans in BrainBrowser or NiiVue.
+
 ## [1.5.0] - 2026-11-26
 
 ### Added
