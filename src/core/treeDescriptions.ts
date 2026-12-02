@@ -1,3 +1,4 @@
+import type { InheritanceResult } from './inheritance';
 import { combinedFolder, interpretEntry } from './entities.js';
 import { describeEntry, isBidsModality, type DirectoryEntry } from './directory.js';
 import type { JsonMetadata, RecordedMetadataField } from './metadataTypes';
@@ -321,4 +322,30 @@ export function tableDescription(
       }),
     ]),
   });
+}
+
+export function taskDescription(result: InheritanceResult): TreeDescription | undefined {
+  if (result.status !== 'resolved') return undefined;
+  const field = result.fields.find((item) => item.key === 'TaskName');
+  if (!field) return undefined;
+  const source = result.sources.find((source) => source.entry.uri === field.value.sourceUri)!;
+  const description = jsonDescription({ ...source.metadata!, fields: [field.value] }, 'TaskName');
+  return (
+    description &&
+    Object.freeze({
+      ...description,
+      relatedSources: Object.freeze(
+        field.history.map((item) => {
+          const snapshot = result.sources.find((source) => source.entry.uri === item.sourceUri)!
+            .metadata!.snapshot;
+          return Object.freeze({
+            sourceUri: item.sourceUri,
+            pointer: item.pointer,
+            revision: snapshot.revision,
+            capturedAt: snapshot.capturedAt,
+          });
+        }),
+      ),
+    })
+  );
 }

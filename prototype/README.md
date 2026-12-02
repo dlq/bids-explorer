@@ -27,7 +27,7 @@ With both viewers built and the demo server running, `node prototype/browser-smo
 
 Use **Open a local BIDS folder** and choose a folder with a root-level `dataset_description.json`. The demo indexes the browser's selected file handles and reads a file when requested. It does not upload data or modify the selected files. **Use synthetic study** switches back to the generated fixture.
 
-The web tree shares the extension’s BIDS recognition, display labels, file details and ordering. Exact paths are available on hover. The web tree uses the extension’s acquisition and multi-echo grouping, shows inherited acquisition values, and opens associated JSON, events and gradient files. TSV previews use the same quote-aware parser and show up to 100 rows. Metadata-derived tree descriptions and linked raw/derivative participant views remain extension features.
+The web tree shares the extension’s BIDS recognition, display labels, file details and ordering. Exact paths are available on hover. The web tree uses the extension’s acquisition and multi-echo grouping, shows inherited acquisition values, and opens associated JSON, events and gradient files. TSV previews use the same quote-aware parser and show up to 100 rows. Dataset names and inherited task names appear automatically. Participant and session descriptions use explicitly configured TSV label columns. Participant views include in-tree pipelines and separately linked providers.
 
 The optional `BIDS_WEB_DS000114` browser smoke test takes a path to a local copy or subset of OpenNeuro ds000114. Include the root metadata, `participants.tsv`, `sub-01/ses-test/func/sub-01_ses-test_task-overtwordrepetition_bold.nii.gz`, and `sub-01/ses-test/anat/sub-01_ses-test_T1w.nii.gz`. That scan fits the encoded and decoded limits. The tested T1-weighted scan also fits the limit. Large diffusion images in the dataset can exceed it. [OpenNeuro ds000114](https://github.com/OpenNeuroDatasets/ds000114)
 
@@ -43,13 +43,18 @@ Serve the generated tree with its directory structure intact. Load the custom el
 
   const explorer = document.querySelector('#study');
   explorer.provider = createPortalProvider();
+  explorer.descriptionOptions = { participantColumn: 'label', sessionColumn: 'label' };
   explorer.addEventListener('bids-selection-change', ({ detail }) => {
-    // detail contains the selected member's id, logical path, source and revision.
+    // detail includes datasetId and the member's id, logical path, source and revision.
   });
 </script>
 ```
 
 Implement the [DatasetProvider interface](web/provider.ts). Each instance represents one dataset. `list('')` lists its root, and other paths list immediate children. Return one entry per logical folder and one per physical file choice. IDs identify distinct physical files, even if their logical paths match. Report incomplete coverage so the component can withhold incomplete inheritance results. `read(member, maxBytes, signal)` must enforce the byte limit before buffering, honor cancellation and return the exact listed revision or reject.
+
+Set `explorer.derivativeProviders` to the providers explicitly linked to the selected raw dataset. Give each provider a distinct dataset ID. Assign the raw provider before its derivative providers when switching datasets. The component matches exact BIDS participant and session IDs inside the declared roots and the raw dataset’s `derivatives/` directory. The dataset-level `derivatives/` tree remains browsable. A separately linked dataset remains read through its own provider, including when a user opens it from the raw participant tree.
+
+The synthetic demo includes an in-tree pipeline and a separately linked pipeline. Expand participant **01** and **01 · Baseline visit** to see matched derivatives. Sessions **02** and **03** have derivative data only. Expand **Derivatives without a session** for sessionless outputs.
 
 For a CBRAIN adapter, use the selected `BidsDataset` Userfile as the dataset scope. Implement listing and selected-member reads behind portal-authorized endpoints. The server should check every request against the user's access to the dataset and resolve resource IDs and revisions inside that collection. A CBRAIN host can assign a new provider when the selected dataset changes. The demo uses an in-memory provider and has no portal-specific endpoint dependencies.
 

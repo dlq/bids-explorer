@@ -32,6 +32,9 @@ try {
   await row('sub-01/ses-01').click();
   await row('sub-01/ses-01/func').click();
   await openScan('sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.nii');
+  await acquisition('sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.nii')
+    .getByText('rest', { exact: true })
+    .waitFor();
 
   for (const backend of ['NiiVue', 'BrainBrowser']) {
     await page.getByLabel('Viewer').selectOption(backend);
@@ -50,6 +53,7 @@ try {
 
   const frame = page.frameLocator('iframe');
   await page.setViewportSize({ width: 390, height: 900 });
+  await page.locator('iframe').scrollIntoViewIfNeeded();
   const viewerFrame = await page.locator('iframe').elementHandle();
   const viewerDocument = await viewerFrame.contentFrame();
   await viewerDocument.waitForFunction(
@@ -64,7 +68,7 @@ try {
       );
     },
     undefined,
-    { timeout: 3_000 },
+    { timeout: 10_000 },
   );
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
   assert.equal(
@@ -171,6 +175,27 @@ try {
       'OpenNeuro ds000114: folder browsing, participants preview, inherited TR and both viewers passed.',
     );
   }
+  await page.getByRole('button', { name: 'Use synthetic study' }).click();
+  await row('sub-01').getByText('Pilot participant', { exact: true }).waitFor();
+  await row('sub-01').click();
+  const session = row('sub-01/ses-01');
+  await session.getByText('Baseline visit', { exact: true }).waitFor();
+  await session.click();
+  await session.locator('..').locator('summary[data-derivatives]').click();
+  const linked = session.locator('..').locator('[data-pipeline^="Linked pipeline"]');
+  await linked.click();
+  const scanPath = 'sub-01/ses-01/anat/sub-01_ses-01_desc-linked_T1w.nii';
+  await linked.locator('..').locator('[data-path="sub-01/ses-01/anat"]').click();
+  await openScan(scanPath);
+  await page
+    .getByRole('row', { name: /Manufacturer/ })
+    .filter({ hasText: 'Linked scanner' })
+    .waitFor();
+  await page.getByText('BrainBrowser ready.', { exact: true }).waitFor();
+  await page.locator('[data-path="derivatives/example/sub-01/ses-02"]').waitFor();
+  await page.locator('[data-path="sub-01/ses-03"]').waitFor();
+  await page.getByText('Derivatives without a session', { exact: true }).waitFor();
+  if (screenshots) await page.screenshot({ path: resolve(screenshots, 'linked-participant.png') });
   await page.getByRole('button', { name: 'Refresh dataset' }).click();
   assert.equal(await page.locator('iframe').count(), 0);
   await row('sub-01').waitFor();

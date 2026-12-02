@@ -53,18 +53,19 @@ export async function openBrainBrowser(bytes: ArrayBuffer, mount: HTMLElement) {
     viewer.loadVolume({ type: 'nifti1', nii_source: bytes }, resolve),
   );
   viewer.render();
-  let resizeFrame = 0;
-  const resize = new ResizeObserver(() => {
-    cancelAnimationFrame(resizeFrame);
-    resizeFrame = requestAnimationFrame(() => {
+  let resizeTask: number | undefined;
+  const scheduleResize = () => {
+    window.clearTimeout(resizeTask);
+    resizeTask = window.setTimeout(() => {
       const next = panelWidth();
       if (next !== width) {
         width = next;
         viewer.setPanelSize(width, 220, { scale_image: true });
       }
     });
-  });
-  resize.observe(mount);
+  };
+  new ResizeObserver(scheduleResize).observe(mount);
+  window.addEventListener('resize', scheduleResize);
   const volume = viewer.volumes[0];
   return {
     frames: volume.header.time?.space_length ?? 1,

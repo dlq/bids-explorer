@@ -1,5 +1,6 @@
-import { isRecognizedBidsEntry, type DirectoryEntry, type DirectorySource } from './directory';
-import { logicalFolder } from './logicalLayout';
+import { isRecognizedBidsEntry, type DirectoryEntry } from './directory.js';
+import type { BrowsingSource } from './browser.js';
+import { logicalFolder } from './logicalLayout.js';
 
 const maxPipelines = 32;
 
@@ -36,9 +37,19 @@ export function pipelineLabel(root: DirectoryEntry): string {
   return root.relativePath ? root.name : `${root.name} (${root.datasetUri})`;
 }
 
+async function listParticipantBranch(
+  source: BrowsingSource,
+  entry: DirectoryEntry,
+  signal: AbortSignal,
+) {
+  return 'listBranch' in source
+    ? source.listBranch(entry, signal)
+    : { entries: await source.children(entry, signal), coverage: 'complete' };
+}
+
 /** Inspect only the dataset, derivatives and pipeline roots. Leave participant contents lazy. */
 export async function participantPipelines(
-  source: DirectorySource,
+  source: BrowsingSource,
   root: DirectoryEntry,
   participant: DirectoryEntry,
   signal: AbortSignal,
@@ -55,9 +66,10 @@ export async function participantPipelines(
 
   async function list(entry: DirectoryEntry): Promise<readonly DirectoryEntry[]> {
     try {
-      const children = await source.children(entry, signal);
+      const { entries: children, coverage } = await listParticipantBranch(source, entry, signal);
       const page = children.find((child) => child.paging)?.paging;
       if (
+        coverage === 'partial' ||
         page?.next ||
         page?.failures ||
         children.some(
@@ -118,7 +130,7 @@ export interface ParticipantDerivativeLayout {
 
 /** One shallow listing per matched participant. Session identifiers match exactly, without normalization. */
 export async function participantDerivativeLayout(
-  source: DirectorySource,
+  source: BrowsingSource,
   root: DirectoryEntry,
   participant: DirectoryEntry,
   signal: AbortSignal,
@@ -131,8 +143,13 @@ export async function participantDerivativeLayout(
   for (const pipeline of found.pipelines) {
     signal.throwIfAborted();
     try {
-      const children = await source.children(pipeline.participant, signal);
+      const { entries: children, coverage } = await listParticipantBranch(
+        source,
+        pipeline.participant,
+        signal,
+      );
       if (
+        coverage === 'partial' ||
         children.some(
           (entry) =>
             entry.paging && (entry.paging.next || entry.paging.page > 1 || entry.paging.failures),

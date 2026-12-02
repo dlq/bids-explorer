@@ -1,3 +1,5 @@
+import { logicalFolder } from '../../src/core/logicalLayout.js';
+import { participantDerivativeLayout } from '../../src/core/participantData.js';
 import { DatasetBrowser, type DirectoryListing } from '../../src/core/browser.js';
 import { collectMetadataInventory } from '../../src/core/metadataInventory.js';
 import type { DirectoryEntry } from '../../src/core/directory.js';
@@ -47,21 +49,59 @@ export class WebDataset {
   readonly root: DirectoryEntry;
   readonly #members = new WeakMap<DirectoryEntry, Member>();
 
-  constructor(readonly provider: DatasetProvider) {
+  readonly #providers = new Map<string, DatasetProvider>();
+  readonly #links: DirectoryEntry[];
+
+  constructor(
+    readonly provider: DatasetProvider,
+    linked: readonly DatasetProvider[] = [],
+  ) {
     this.browser = new DatasetBrowser(this);
-    this.root = this.browser.register({
-      datasetUri: provider.id,
-      uri: provider.id,
-      relativePath: '',
-      name: provider.name,
-      kind: 'directory',
-    });
+    const register = (source: DatasetProvider) => {
+      this.#providers.set(source.id, source);
+      return this.browser.register({
+        datasetUri: source.id,
+        uri: source.id,
+        relativePath: '',
+        name: source.name,
+        kind: 'directory',
+      });
+    };
+    this.root = register(provider);
+    this.#links = linked
+      .filter((source) => source.id !== provider.id)
+      .map(
+        (source) =>
+          this.browser.datasets().find((entry) => entry.datasetUri === source.id) ??
+          register(source),
+      );
+    this.#links = [...new Set(this.#links)];
   }
 
-  #entry(member: Member): DirectoryEntry {
+  layout(participant: DirectoryEntry, signal: AbortSignal) {
+    return participantDerivativeLayout(this, this.root, participant, signal, this.#links);
+  }
+
+  read(datasetUri: string, member: Member, limit: number, signal: AbortSignal) {
+    const provider = this.#providers.get(datasetUri);
+    if (!provider) throw new Error('Dataset is outside this session.');
+    return readMember(provider, member, limit, signal);
+  }
+
+  async text(entry: DirectoryEntry, signal: AbortSignal) {
+    const bytes = await this.read(entry.datasetUri, this.member(entry), 1024 * 1024, signal);
+    return {
+      sourceUri: entry.uri,
+      text: new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+      capturedAt: new Date().toISOString(),
+      revision: { size: bytes.byteLength, modifiedAt: 0 },
+    };
+  }
+
+  #entry(member: Member, datasetUri: string): DirectoryEntry {
     const entry: DirectoryEntry = {
       uri: JSON.stringify([member.id, member.revision]),
-      datasetUri: this.provider.id,
+      datasetUri,
       name: member.path.split('/').at(-1)!,
       kind: member.kind,
       relativePath: member.path,
@@ -79,16 +119,38 @@ export class WebDataset {
   }
 
   async listBranch(directory: DirectoryEntry, signal: AbortSignal): Promise<DirectoryListing> {
-    const { members, coverage } = await this.provider.list(directory.relativePath, signal);
+    const provider = this.#providers.get(directory.datasetUri)!;
+    const { members, coverage } = await provider.list(directory.relativePath, signal);
     signal.throwIfAborted();
-    const entries = members.map((member) => this.#entry(member));
+    const entries = members.map((member) => {
+      const entry = this.#entry(member, directory.datasetUri);
+      if (entry.kind !== 'directory' || directory.relativePath === 'derivatives') return entry;
+      const subject = /^sub-([a-zA-Z0-9+]+)$/.exec(entry.name)?.[1];
+      const session = /^ses-([a-zA-Z0-9+]+)$/.exec(entry.name)?.[1];
+      const projected =
+        subject && !directory.logical?.subject
+          ? logicalFolder(directory, entry.name, 'subject', [entry], subject)
+          : session && directory.logical?.subject
+            ? logicalFolder(
+                directory,
+                entry.name,
+                'session',
+                [entry],
+                directory.logical.subject,
+                session,
+              )
+            : entry;
+      this.#members.set(projected, member);
+      return projected;
+    });
     return { entries, coverage: coverage === 'complete' ? 'complete' : 'partial' };
   }
 
-  async inspect(scan: Member, signal: AbortSignal) {
+  async inspect(scan: Member, signal: AbortSignal, datasetUri = this.root.datasetUri) {
     const inventory = await collectMetadataInventory(
       {
-        root: () => Promise.resolve(this.root),
+        root: () =>
+          Promise.resolve(this.browser.datasets().find((root) => root.datasetUri === datasetUri)!),
         list: async (directory, abort) => {
           // Read again to confirm the selected physical revision and include all candidates.
           const { entries, coverage } = await this.listBranch(directory, abort);
@@ -100,7 +162,7 @@ export class WebDataset {
         resource: (entry) => entry,
         track: () => Promise.resolve(), // The provider checks the exact listed revision on read.
       },
-      this.#entry(scan),
+      this.#entry(scan, datasetUri),
       signal,
     );
     const originals = new Map<string, Member>();
@@ -110,18 +172,8 @@ export class WebDataset {
     const result = await resolveInheritance(
       inventory.target,
       inventory.levels,
-      async (entry, readSignal) => {
-        const bytes = await readMember(this.provider, this.member(entry), 1024 * 1024, readSignal);
-        return parseJsonMetadata(
-          {
-            sourceUri: entry.uri,
-            text: new TextDecoder('utf-8', { fatal: true }).decode(bytes),
-            capturedAt: new Date().toISOString(),
-            revision: { size: bytes.byteLength, modifiedAt: 0 },
-          },
-          readSignal,
-        );
-      },
+      async (entry, readSignal) =>
+        parseJsonMetadata(await this.text(entry, readSignal), readSignal),
       signal,
     );
     return { result, originals };

@@ -1,5 +1,11 @@
+import { DescriptionQueue } from '../../src/core/descriptionQueue.js';
+import {
+  isRootParticipant,
+  type ParticipantDerivativeLayout,
+} from '../../src/core/participantData.js';
+import { describeWebEntry } from './descriptions.js';
 import { parseTable } from '../../src/core/tables.js';
-import { describeEntry, type DirectoryEntry } from '../../src/core/directory.js';
+import { describeEntry, entryKey, type DirectoryEntry } from '../../src/core/directory.js';
 import {
   acquisitionResourceLabel,
   acquisitionSummary,
@@ -11,13 +17,15 @@ import {
   displayEntryLabel,
   displayFileDetails,
   displayFileType,
+  descriptionPlan,
+  type DescriptionOptions,
 } from '../../src/core/treeDescriptions.js';
-import { imageLimit, WebDataset, readMember } from './provider.js';
+import { imageLimit, WebDataset } from './provider.js';
 import type { DatasetProvider, Member } from './provider.js';
 
 const template = document.createElement('template');
 template.innerHTML = `
-  <header><h2>BIDS Explorer</h2><span id="dataset"></span></header>
+  <header><h2>BIDS Explorer</h2><span id="dataset"></span><span id="dataset-description"></span></header>
   <div class="layout">
     <nav aria-label="Dataset files">
       <div class="tree-heading"><h3>Dataset files</h3><button type="button" id="refresh" aria-label="Refresh dataset" title="Refresh dataset"><img alt="" /></button></div>
@@ -39,6 +47,14 @@ template.innerHTML = `
 
 export class BidsExplorer extends HTMLElement {
   #provider?: DatasetProvider;
+  #linked: readonly DatasetProvider[] = [];
+  #options: DescriptionOptions = { participantColumn: '', sessionColumn: '' };
+  #descriptions?: DescriptionQueue;
+  #descriptionRows = new Map<
+    string,
+    { entry: DirectoryEntry; render: ((text: string, title: string) => void)[] }
+  >();
+  #scanDataset = '';
   #dataset?: WebDataset;
   #session?: AbortController;
   #metadataRequest?: AbortController;
@@ -68,7 +84,18 @@ export class BidsExplorer extends HTMLElement {
   }
 
   set provider(provider: DatasetProvider | undefined) {
+    if (this.#provider && this.#provider.id !== provider?.id) this.#linked = [];
     this.#provider = provider;
+    if (this.isConnected) this.#loadDataset();
+  }
+
+  set derivativeProviders(providers: readonly DatasetProvider[]) {
+    this.#linked = [...providers];
+    if (this.isConnected) this.#loadDataset();
+  }
+
+  set descriptionOptions(options: DescriptionOptions) {
+    this.#options = { ...options };
     if (this.isConnected) this.#loadDataset();
   }
 
@@ -99,6 +126,8 @@ export class BidsExplorer extends HTMLElement {
 
   #cancel() {
     this.#session?.abort();
+    this.#descriptions?.clear();
+    this.#descriptionRows.clear();
     this.#dataset?.browser.cancel();
     this.#metadataRequest?.abort();
     this.#imageRequest?.abort();
@@ -114,6 +143,8 @@ export class BidsExplorer extends HTMLElement {
     this.#get('#image-status').textContent = '';
     this.#get('#metadata').textContent = 'Select a scan to inspect its metadata.';
     this.#get('#dataset').textContent = this.#provider?.name ?? '';
+    this.#get('#dataset-description').textContent = '';
+    this.#get('#dataset-description').title = '';
     const tree = this.#get('#tree');
     this.#get<HTMLButtonElement>('#refresh').disabled = !this.#provider;
     if (!this.#provider) {
@@ -121,8 +152,33 @@ export class BidsExplorer extends HTMLElement {
       return;
     }
     this.#session = new AbortController();
-    const dataset = existing ?? new WebDataset(this.#provider);
+    const dataset = existing ?? new WebDataset(this.#provider, this.#linked);
     this.#dataset = dataset;
+    this.#descriptions = new DescriptionQueue(
+      (entry, signal) =>
+        describeWebEntry(
+          dataset,
+          this.#descriptionRows.get(entryKey(entry))!.entry,
+          this.#options,
+          signal,
+        ),
+      (entry) => {
+        const description = this.#descriptions?.snapshot(entry).description;
+        if (!description) return;
+        const title = description.evidence
+          .map(
+            (value) =>
+              `${value.sourceUri}${value.line ? ', line ' + value.line : ''}: ${value.value}`,
+          )
+          .join('\n');
+        for (const render of this.#descriptionRows.get(entryKey(entry))?.render ?? [])
+          render(description.text, title);
+      },
+    );
+    this.#enrich(dataset.root, (text, title) => {
+      this.#get('#dataset-description').textContent = text === dataset.root.name ? '' : text;
+      this.#get('#dataset-description').title = title;
+    });
     void this.#list(dataset, dataset.root, tree, this.#session.signal);
   }
 
@@ -131,10 +187,14 @@ export class BidsExplorer extends HTMLElement {
     directory: DirectoryEntry,
     container: HTMLElement,
     signal: AbortSignal,
+    view?: { layout?: ParticipantDerivativeLayout; sessionless?: boolean },
   ) {
     container.textContent = 'Loading files…';
     try {
-      const visible = await dataset.browser.children(directory);
+      const listed = await dataset.browser.children(directory);
+      const visible = view?.sessionless
+        ? listed.filter((entry) => entry.logical?.kind !== 'session')
+        : listed;
       signal.throwIfAborted();
       const { coverage, error } = dataset.browser.snapshot(directory);
       if (error) throw new Error(error.message);
@@ -153,9 +213,13 @@ export class BidsExplorer extends HTMLElement {
         counts.set(key, (counts.get(key) ?? 0) + 1);
         pathCounts.set(entry.relativePath, (pathCounts.get(entry.relativePath) ?? 0) + 1);
       }
+      const participant =
+        directory.datasetUri === dataset.root.datasetUri && isRootParticipant(directory) && !view;
+      const layout = participant ? await dataset.layout(directory, signal) : view?.layout;
+      const rawSessions = new Set<string>();
       for (const row of projected) {
         const entry = 'image' in row ? row.image : row;
-        const member = dataset.member(entry);
+        const member = entry.kind === 'file' ? dataset.member(entry) : undefined;
         const display = displayEntryLabel(entry);
         const label = counts.get(labelKey(entry))! > 1 ? entry.name : display;
         const role = displayFileType(entry) ?? describeEntry(entry);
@@ -163,30 +227,65 @@ export class BidsExplorer extends HTMLElement {
           displayFileDetails(entry),
           role === label || role === 'file' ? '' : role,
         ].filter(Boolean);
-        if (pathCounts.get(entry.relativePath)! > 1) description.push(member.source, member.id);
+        if (member && pathCounts.get(entry.relativePath)! > 1)
+          description.push(member.source, member.id);
         const item = document.createElement('li');
         list.append(item);
         if ('image' in row) {
           item.append(this.#acquisition(row, dataset, label, description, signal));
-        } else if (member.kind === 'directory') {
+        } else if (entry.kind === 'directory') {
           // Providers expose one merged logical directory for each path.
           const folder = document.createElement('details');
           const summary = document.createElement('summary');
           const contents = document.createElement('div');
           this.#labelRow(summary, label, description, entry);
+          this.#enrichRow(summary, entry);
+          const rawSession = participant ? entry.logical?.session : undefined;
+          if (rawSession) rawSessions.add(rawSession);
           folder.append(summary, contents);
           item.append(folder);
           folder.addEventListener(
             'toggle',
             () => {
               if (folder.open && !contents.hasChildNodes())
-                void this.#list(dataset, entry, contents, signal);
+                void this.#list(
+                  dataset,
+                  entry,
+                  contents,
+                  signal,
+                  rawSession && layout ? { layout } : undefined,
+                );
             },
             { signal },
           );
         } else {
-          item.append(this.#fileRow(entry, member, label, description, signal));
+          item.append(this.#fileRow(entry, member!, label, description, signal));
         }
+      }
+      if (participant && layout) {
+        for (const [session, pipelines] of layout.sessions) {
+          if (rawSessions.has(session)) continue;
+          const entry = pipelines[0].branch;
+          const contents = document.createElement('ul');
+          contents.append(this.#pipelineGroup(dataset, pipelines, signal));
+          const details = document.createElement('details');
+          const summary = document.createElement('summary');
+          this.#labelRow(summary, session, ['Session · derivative sources'], entry);
+          details.append(summary, contents);
+          const item = document.createElement('li');
+          item.append(details);
+          list.append(item);
+        }
+        if (layout.sessionless.length)
+          list.append(this.#pipelineGroup(dataset, layout.sessionless, signal, true));
+        for (const issue of layout.issues) {
+          const note = document.createElement('li');
+          note.textContent = issue;
+          list.append(note);
+        }
+      } else if (view && !view.sessionless && directory.logical?.session) {
+        const pipelines = view.layout?.sessions.get(directory.logical.session);
+        if (pipelines?.length) list.append(this.#pipelineGroup(dataset, pipelines, signal));
       }
       container.replaceChildren(list);
       if (!list.childElementCount || coverage === 'partial') {
@@ -200,6 +299,76 @@ export class BidsExplorer extends HTMLElement {
     }
   }
 
+  #pipelineGroup(
+    dataset: WebDataset,
+    pipelines: readonly { name: string; branch: DirectoryEntry }[],
+    signal: AbortSignal,
+    sessionless = false,
+  ) {
+    const item = document.createElement('li');
+    const group = document.createElement('details');
+    const heading = document.createElement('summary');
+    this.#labelRow(heading, sessionless ? 'Derivatives without a session' : 'Derivatives', [], {
+      ...dataset.root,
+      relativePath: 'derivatives',
+      name: 'derivatives',
+    });
+    delete heading.dataset.path;
+    heading.dataset.derivatives = '';
+    const children = document.createElement('ul');
+    group.append(heading, children);
+    for (const { name, branch } of pipelines) {
+      const row = document.createElement('li');
+      const pipeline = document.createElement('details');
+      const summary = document.createElement('summary');
+      this.#labelRow(summary, name, ['Pipeline'], branch, 'settings-gear');
+      summary.dataset.pipeline = name;
+      delete summary.dataset.path;
+      const contents = document.createElement('div');
+      pipeline.append(summary, contents);
+      row.append(pipeline);
+      children.append(row);
+      pipeline.addEventListener(
+        'toggle',
+        () => {
+          if (pipeline.open && !contents.hasChildNodes())
+            void this.#list(
+              dataset,
+              branch,
+              contents,
+              signal,
+              sessionless ? { sessionless: true } : undefined,
+            );
+        },
+        { signal },
+      );
+    }
+    item.append(group);
+    return item;
+  }
+
+  #enrich(entry: DirectoryEntry, render: (text: string, title: string) => void) {
+    if (!descriptionPlan(entry, this.#options) || !this.#descriptions) return;
+    const snapshot = this.#descriptions.request(entry);
+    if (snapshot.status === 'unloaded') return;
+    const key = entryKey(entry);
+    const row = this.#descriptionRows.get(key) ?? { entry, render: [] };
+    row.render.push(render);
+    this.#descriptionRows.set(key, row);
+    const description = snapshot.description;
+    if (description)
+      render(description.text, description.evidence.map(({ value }) => value).join('\n'));
+  }
+
+  #enrichRow(row: HTMLElement, entry: DirectoryEntry) {
+    this.#enrich(entry, (text, title) => {
+      const description = document.createElement('small');
+      description.textContent = text;
+      description.title = title;
+      row.lastElementChild?.append(description);
+    });
+  }
+
   #fileRow(
     entry: DirectoryEntry,
     member: Member,
@@ -210,13 +379,17 @@ export class BidsExplorer extends HTMLElement {
   ) {
     const button = document.createElement('button');
     button.type = 'button';
-    this.#labelRow(button, label, description, entry, metadataOnly);
+    this.#labelRow(button, label, description, entry, metadataOnly ? 'info' : undefined);
     if (metadataOnly) {
       button.dataset.metadataFor = entry.relativePath;
       delete button.dataset.path;
     }
     button.setAttribute('aria-pressed', 'false');
-    button.addEventListener('click', () => this.#select(member, button, metadataOnly), { signal });
+    button.addEventListener(
+      'click',
+      () => this.#select(member, entry.datasetUri, button, metadataOnly),
+      { signal },
+    );
     return button;
   }
 
@@ -231,6 +404,7 @@ export class BidsExplorer extends HTMLElement {
     const summary = document.createElement('summary');
     const image = acquisition.image;
     this.#labelRow(summary, label, description, image);
+    this.#enrichRow(summary, image);
     summary.dataset.acquisition = image.relativePath;
     delete summary.dataset.path;
     group.append(summary);
@@ -293,15 +467,15 @@ export class BidsExplorer extends HTMLElement {
     label: string,
     description: string[],
     entry: DirectoryEntry,
-    metadataOnly = false,
+    iconOverride?: string,
   ) {
     row.classList.add('tree-row');
     row.dataset.path = entry.relativePath;
     row.title = entry.relativePath;
     const role = describeEntry(entry);
-    const iconName = metadataOnly
-      ? 'info'
-      : entry.kind === 'directory'
+    const iconName =
+      iconOverride ??
+      (entry.kind === 'directory'
         ? (directoryIcons[role] ?? 'folder')
         : /\.nii(?:\.gz)?$/i.test(entry.name)
           ? 'imaging'
@@ -311,7 +485,7 @@ export class BidsExplorer extends HTMLElement {
               ? 'list-flat'
               : entry.name.endsWith('.edf')
                 ? 'pulse'
-                : 'file';
+                : 'file');
     const icon = document.createElement('img');
     icon.className = 'tree-icon';
     icon.src = new URL(`./icons/${iconName}.svg`, import.meta.url).href;
@@ -326,15 +500,16 @@ export class BidsExplorer extends HTMLElement {
     row.append(icon, text);
   }
 
-  #select(scan: Member, button: HTMLButtonElement, metadataOnly: boolean) {
+  #select(scan: Member, datasetUri: string, button: HTMLButtonElement, metadataOnly: boolean) {
     this.#scan = scan;
+    this.#scanDataset = datasetUri;
     this.#selected?.setAttribute('aria-pressed', 'false');
     this.#selected = button;
     button.setAttribute('aria-pressed', 'true');
     this.#get('#scan').textContent = scan.path.split('/').at(-1)!;
     this.dispatchEvent(
       new CustomEvent('bids-selection-change', {
-        detail: { ...scan },
+        detail: { ...scan, datasetId: datasetUri },
         bubbles: true,
         composed: true,
       }),
@@ -361,7 +536,7 @@ export class BidsExplorer extends HTMLElement {
     const panel = this.#get('#metadata');
     panel.textContent = 'Resolving metadata…';
     try {
-      const { result, originals } = await dataset.inspect(scan, signal);
+      const { result, originals } = await dataset.inspect(scan, signal, this.#scanDataset);
       signal.throwIfAborted();
       panel.replaceChildren();
       const note = document.createElement('p');
@@ -431,7 +606,7 @@ export class BidsExplorer extends HTMLElement {
         status.textContent = 'A browser preview is unavailable for this file type.';
         return;
       }
-      const bytes = await readMember(this.#provider!, member, 1024 * 1024, signal);
+      const bytes = await this.#dataset!.read(this.#scanDataset, member, 1024 * 1024, signal);
       const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
       const viewer = this.#get('#viewer');
       if (member.path.endsWith('.tsv')) {
@@ -492,7 +667,7 @@ export class BidsExplorer extends HTMLElement {
     const backend = this.#get<HTMLSelectElement>('#backend').value;
     status.textContent = `Opening scan in ${backend}…`;
     try {
-      const bytes = await readMember(this.#provider, scan, imageLimit, signal);
+      const bytes = await this.#dataset!.read(this.#scanDataset, scan, imageLimit, signal);
       const frame = document.createElement('iframe');
       const url = new URL('./viewer.html', import.meta.url);
       frame.title = `${backend} scan viewer`;

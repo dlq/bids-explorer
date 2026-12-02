@@ -32,11 +32,16 @@ for (const name of [
   'provider',
   'synthetic',
   'viewer',
+  'descriptions',
 ])
   await stage(`out/browser/prototype/prototype/web/${name}.js`, `prototype/web/${name}.js`);
 for (const name of [
   'acquisitions',
+  'archive',
   'browser',
+  'descriptionQueue',
+  'logicalLayout',
+  'participantData',
   'directory',
   'entities',
   'inheritance',

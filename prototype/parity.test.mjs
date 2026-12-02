@@ -39,7 +39,7 @@ async function folderFiles(root) {
       lastModified: info.mtimeMs,
       size: info.size,
       async arrayBuffer() {
-        assert.match(relative, /\.json$/, 'Metadata inspection must only read JSON.');
+        assert.match(relative, /\.(?:json|tsv)$/, 'Descriptions must only read metadata.');
         const bytes = await readFile(join(root, relative));
         return Uint8Array.from(bytes).buffer;
       },
@@ -112,3 +112,98 @@ test(
     assert.equal(result.fields.find(({ key }) => key === 'RepetitionTime').value.valueText, '5.0');
   },
 );
+
+test('desktop and web agree on tree descriptions and explicit raw/derivative participant layout', async () => {
+  const base = await mkdtemp(join(tmpdir(), 'bids-web-linked-'));
+  const raw = join(base, 'raw');
+  const linked = join(base, 'linked');
+  const options = { participantColumn: 'label', sessionColumn: 'label' };
+  try {
+    await mkdir(raw);
+    await mkdir(linked);
+    await materialize(syntheticProvider(), raw);
+    await materialize(syntheticProvider(true), linked);
+    const [
+      { loadTreeDescription },
+      { participantDerivativeLayout, linkedDerivativeDatasets },
+      { describeWebEntry },
+    ] = await Promise.all([
+      import('../out/sources/treeDescriptionLoader.js'),
+      import('../out/core/participantData.js'),
+      import('../dist/bids-explorer-web/prototype/web/descriptions.js'),
+    ]);
+    const source = new LogicalDirectorySource(new LocalDirectorySource());
+    const root = await source.root(pathToFileURL(raw).href);
+    const linkedRoot = await source.root(pathToFileURL(linked).href);
+    const registered = [root, linkedRoot];
+    const links = linkedDerivativeDatasets(root, registered, {
+      [root.datasetUri]: [linkedRoot.datasetUri],
+    });
+    const dataset = new WebDataset(await folderProvider(await folderFiles(raw), signal), [
+      await folderProvider(await folderFiles(linked), signal),
+    ]);
+    const desktop = new DatasetBrowser(source);
+    desktop.register(root);
+    async function entry(browser, starting, path) {
+      let current = starting;
+      for (const part of path.split('/').filter(Boolean)) {
+        current = (await browser.children(current)).find(({ name }) => name === part);
+        assert.ok(current, part);
+      }
+      return current;
+    }
+    const display = (description) => ({
+      text: description.text,
+      evidence: description.evidence.map(({ value, line, column, pointer }) => [
+        value,
+        line,
+        column,
+        pointer,
+      ]),
+    });
+    for (const path of [
+      '',
+      'sub-01',
+      'sub-01/ses-01',
+      'sub-01/ses-01/func/sub-01_ses-01_task-rest_bold.nii',
+      'derivatives/example',
+    ]) {
+      const local = await entry(desktop, root, path);
+      const web = await entry(dataset.browser, dataset.root, path);
+      // The desktop loader reads the entry's physical file URI while both keep the logical path.
+      assert.deepEqual(
+        display(await describeWebEntry(dataset, web, options, signal)),
+        display(await loadTreeDescription(local, options, signal)),
+      );
+    }
+    const localSubject = await entry(desktop, root, 'sub-01');
+    const webSubject = await entry(dataset.browser, dataset.root, 'sub-01');
+    const shape = (layout) => ({
+      sessions: [...layout.sessions]
+        .map(([key, rows]) => [key, rows.map(({ branch }) => branch.relativePath).sort()])
+        .sort(),
+      sessionless: layout.sessionless.map(({ branch }) => branch.relativePath),
+      issues: layout.issues,
+    });
+    const localLayout = await participantDerivativeLayout(
+      source,
+      root,
+      localSubject,
+      signal,
+      links.roots,
+    );
+    const webLayout = await dataset.layout(webSubject, signal);
+    assert.deepEqual(shape(webLayout), shape(localLayout));
+    assert.deepEqual([...webLayout.sessions.keys()].sort(), ['01', '02', '03']);
+    assert.equal(webLayout.sessionless.length, 1);
+    const external = webLayout.sessions.get('03')[0].branch;
+    const scan = await entry(dataset.browser, external, 'anat/sub-01_ses-03_desc-linked_T1w.nii');
+    const { result } = await dataset.inspect(dataset.member(scan), signal, scan.datasetUri);
+    assert.equal(
+      result.fields.find(({ key }) => key === 'Manufacturer').value.valueText,
+      '"Linked scanner"',
+    );
+  } finally {
+    await rm(base, { recursive: true, force: true });
+  }
+});
