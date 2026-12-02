@@ -6,6 +6,8 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ### Research prototype
 
+- Add a CBRAIN Explore viewer with same-origin authenticated browsing of staged BIDS collections and bounded, revision-checked member reads.
+
 - Share viewer navigation and playback with the extension. The web viewers expose voxel and physical coordinates, current voxel values, and a 4D signal trace.
 
 - Show BIDS metadata descriptions and linked raw/derivative participant views in the web explorer, including derivative-only sessions and sessionless pipelines.

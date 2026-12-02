@@ -56,7 +56,7 @@ Set `explorer.derivativeProviders` to the providers explicitly linked to the sel
 
 The synthetic demo includes an in-tree pipeline and a separately linked pipeline. Expand participant **01** and **01 · Baseline visit** to see matched derivatives. Sessions **02** and **03** have derivative data only. Expand **Derivatives without a session** for sessionless outputs.
 
-For a CBRAIN adapter, use the selected `BidsDataset` Userfile as the dataset scope. Implement listing and selected-member reads behind portal-authorized endpoints. The server should check every request against the user's access to the dataset and resolve resource IDs and revisions inside that collection. A CBRAIN host can assign a new provider when the selected dataset changes. The demo uses an in-memory provider and has no portal-specific endpoint dependencies.
+The [CBRAIN integration](cbrain/README.md) registers an **Explore** viewer for a BrainPortal `BidsDataset`. It uses the portal session and an already staged collection.
 
 The prototype opens bounded, complete-buffer 3D and 4D scalar NIfTI-1 images, including gzip, with a 64 MiB limit on both encoded and decoded bytes. It provides slice navigation, voxel and physical position entry where the image records an affine and spatial units, frame stepping, playback at 1, 2, 5 or 10 volumes per second, and a bounded voxel signal trace. The web trace uses recorded NIfTI header time units when present. Portal staging, archive access, progressive viewing and surface rendering remain outside this prototype.
 

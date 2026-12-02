@@ -31,6 +31,7 @@ async function stage(source, destination = source) {
 
 for (const name of [
   'bids-explorer',
+  'cbrain',
   'brainbrowser',
   'folder-provider',
   'demo',
