@@ -14,6 +14,7 @@ import {
 import { entryArchiveUri } from '../core/archiveUri';
 import * as vscode from 'vscode';
 import {
+  directoryIcons,
   displayEntryLabel,
   displayFileDetails,
   displayFileType,
@@ -30,27 +31,6 @@ import { isJsonMetadata } from './metadataPreview';
 import { isGradientFile } from './gradientPreview';
 import { DatasetBrowser } from '../core/browser';
 import { describeEntry, entryKey, orderEntries, type DirectoryEntry } from '../core/directory';
-
-// Use the same semantic labels as the tree description, with theme-aware built-in icons.
-const directoryIcons: Readonly<Record<string, string>> = {
-  Dataset: 'database',
-  'ZIP archive': 'file-zip',
-  'Tar archive': 'file-zip',
-  Participant: 'person',
-  'Participant / session (combined)': 'person',
-  Session: 'calendar',
-  Derivatives: 'git-branch',
-  Pipeline: 'settings-gear',
-  Anatomical: 'layers',
-  Functional: 'pulse',
-  Diffusion: 'git-merge',
-  'Field maps': 'symbol-color',
-  Perfusion: 'graph',
-  EEG: 'radio-tower',
-  MEG: 'magnet',
-  'Intracranial EEG': 'circuit-board',
-  PET: 'beaker',
-};
 
 export interface EntryElement {
   readonly type: 'entry';

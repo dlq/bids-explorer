@@ -4,6 +4,27 @@ import type { JsonMetadata, RecordedMetadataField } from './metadataTypes';
 import type { TableSnapshot } from './tableTypes';
 import type { SourceRevision } from './sourceRevision';
 
+// Use the same semantic labels as the tree description, with theme-aware built-in icons.
+export const directoryIcons: Readonly<Record<string, string>> = {
+  Dataset: 'database',
+  'ZIP archive': 'file-zip',
+  'Tar archive': 'file-zip',
+  Participant: 'person',
+  'Participant / session (combined)': 'person',
+  Session: 'calendar',
+  Derivatives: 'git-branch',
+  Pipeline: 'settings-gear',
+  Anatomical: 'layers',
+  Functional: 'pulse',
+  Diffusion: 'git-merge',
+  'Field maps': 'symbol-color',
+  Perfusion: 'graph',
+  EEG: 'radio-tower',
+  MEG: 'magnet',
+  'Intracranial EEG': 'circuit-board',
+  PET: 'beaker',
+};
+
 /** Readable content types keep extension-free logical labels distinguishable. */
 export function displayFileType(entry: DirectoryEntry): string | undefined {
   if (entry.kind !== 'file' && !entry.metadataVersions) return undefined;

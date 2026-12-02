@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = new URL('../', import.meta.url);
@@ -36,10 +36,12 @@ for (const name of [
   await stage(`out/browser/prototype/prototype/web/${name}.js`, `prototype/web/${name}.js`);
 for (const name of [
   'acquisitions',
+  'browser',
   'directory',
   'entities',
   'inheritance',
   'metadata',
+  'metadataInventory',
   'treeDescriptions',
   'tables',
   'yieldTask',
@@ -47,6 +49,11 @@ for (const name of [
   await stage(`out/browser/prototype/src/core/${name}.js`, `src/core/${name}.js`);
 for (const name of ['index.html', 'viewer.html', 'explorer.css', 'viewer.css', 'demo.css'])
   await stage(`prototype/web/${name}`);
+
+await cp(new URL('prototype/icons/', root), new URL('prototype/web/icons/', output), {
+  recursive: true,
+});
+await stage('media/icons/imaging-light.svg', 'prototype/web/icons/imaging.svg');
 
 await writeFile(new URL('package.json', output), '{"type":"module"}\n');
 await stage('LICENSE');

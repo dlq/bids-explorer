@@ -21,7 +21,7 @@ Open [the local demo](http://127.0.0.1:4317/prototype/web/). The build checks th
 
 Run `npm run test:prototype` to check metadata precedence, provenance, provider bounds and cancellation. To keep BrainBrowser in the output, pass the same `BRAINBROWSER_SOURCE` when running the test command.
 
-With both viewers built and the demo server running, `node prototype/browser-smoke.mjs` exercises browsing, metadata, viewer switching, frame stepping, resize, provider replacement and cancellation in Chromium. It uses an existing Playwright installation. Set `PLAYWRIGHT_MODULE` to its absolute module path if Playwright is installed outside this project, and optionally set `CHROMIUM_EXECUTABLE` to an existing Chromium binary path.
+With both viewers built and the demo server running, `node prototype/browser-smoke.mjs` exercises browsing, metadata, viewer switching, frame stepping, resize, provider replacement and cancellation in Chromium. It uses an existing Playwright installation. Set `PLAYWRIGHT_MODULE` to its absolute module path if Playwright is installed outside this project, and optionally set `CHROMIUM_EXECUTABLE` to an existing Chromium binary path. Set `BIDS_WEB_ENGINE=webkit` to run against Playwright WebKit with its browser installed.
 
 ## Try a local study
 
@@ -29,7 +29,7 @@ Use **Open a local BIDS folder** and choose a folder with a root-level `dataset_
 
 The web tree shares the extension’s BIDS recognition, display labels, file details and ordering. Exact paths are available on hover. The web tree uses the extension’s acquisition and multi-echo grouping, shows inherited acquisition values, and opens associated JSON, events and gradient files. TSV previews use the same quote-aware parser and show up to 100 rows. Metadata-derived tree descriptions and linked raw/derivative participant views remain extension features.
 
-The optional `BIDS_WEB_DS000114` browser smoke test takes a path to a local copy or subset of OpenNeuro ds000114. Include the root metadata, `participants.tsv`, and `sub-01/ses-test/func/sub-01_ses-test_task-overtwordrepetition_bold.nii.gz`. That scan fits the encoded and decoded limits. Some anatomical and diffusion images in the dataset exceed those limits. [OpenNeuro ds000114](https://github.com/OpenNeuroDatasets/ds000114)
+The optional `BIDS_WEB_DS000114` browser smoke test takes a path to a local copy or subset of OpenNeuro ds000114. Include the root metadata, `participants.tsv`, `sub-01/ses-test/func/sub-01_ses-test_task-overtwordrepetition_bold.nii.gz`, and `sub-01/ses-test/anat/sub-01_ses-test_T1w.nii.gz`. That scan fits the encoded and decoded limits. The tested T1-weighted scan also fits the limit. Large diffusion images in the dataset can exceed it. [OpenNeuro ds000114](https://github.com/OpenNeuroDatasets/ds000114)
 
 ## Embed in a host page
 
@@ -53,12 +53,21 @@ Implement the [DatasetProvider interface](web/provider.ts). Each instance repres
 
 For a CBRAIN adapter, use the selected `BidsDataset` Userfile as the dataset scope. Implement listing and selected-member reads behind portal-authorized endpoints. The server should check every request against the user's access to the dataset and resolve resource IDs and revisions inside that collection. A CBRAIN host can assign a new provider when the selected dataset changes. The demo uses an in-memory provider and has no portal-specific endpoint dependencies.
 
-The prototype opens bounded, complete-buffer 3D and 4D scalar NIfTI-1 images, including gzip, with a 32 MiB limit on both encoded and decoded bytes. It provides slice navigation, frame stepping and playback at two volumes per second. Portal staging, archive access, progressive viewing and surface rendering remain outside this prototype.
+The prototype opens bounded, complete-buffer 3D and 4D scalar NIfTI-1 images, including gzip, with a 64 MiB limit on both encoded and decoded bytes. It provides slice navigation, frame stepping and playback at two volumes per second. Portal staging, archive access, progressive viewing and surface rendering remain outside this prototype.
 
 ## Sharing implementation with the extension
 
 Keep BIDS interpretation and dataset projections in `src/core`. The desktop and web trees call the same acquisition projection. The browser build also consumes the extension’s file labels, metadata parser, inheritance resolver, and TSV parser directly.
 
-The next shared boundary is the dataset session. Adapt the web provider to the existing `DatasetBrowser` and consolidate branch coverage, listing cancellation, source revisions, and ancestor inventory loading. Exercise the same public and synthetic fixtures through the VS Code and browser providers before migrating more callers.
+The web provider adapts to `DatasetBrowser` for lazy branch loading, cancellation, coverage and refresh. Both hosts use the same ancestry walk for metadata inventories. The extension keeps its archive and filesystem revision checks. A web provider supplies revision-qualified members and must return the exact revision on read.
 
 Keep filesystem and archive IO in the extension host and behind authorized provider endpoints where needed in the web app. Share viewer commands and state, then use NiiVue and BrainBrowser adapters on top of the host’s byte transport. The VS Code sidebar can continue to use native Tree Items and the portal can mount the Custom Element.
+
+## Build targets
+
+| Target                   | Entry point                      | Build and output                                                                                                                           |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| VS Code extension        | `src/extension.ts`               | `npm run build` compiles the extension host and its webviews. `npm run package` produces a VSIX.                                           |
+| Standalone web component | `prototype/web/bids-explorer.ts` | `npm run build:prototype` produces static assets under `dist/bids-explorer-web`. The demo page and CBRAIN can use the same Custom Element. |
+
+Both builds compile their shared `src/core` modules with the target’s TypeScript settings. The VSIX excludes the standalone web target. The web build stages a selected set of browser-compatible modules and viewer assets. Run `npm run check` for both targets’ type checks and the repository’s unit coverage gate. Run `npm run test:prototype` for provider tests and desktop/web parity on the same fixture bytes. Set `BIDS_WEB_DS000114` to include the public fixture in parity and browser runs.

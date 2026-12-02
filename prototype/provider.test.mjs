@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inspectMetadata, readMember } from '../dist/bids-explorer-web/prototype/web/provider.js';
+import { WebDataset, readMember } from '../dist/bids-explorer-web/prototype/web/provider.js';
 import { syntheticProvider } from '../dist/bids-explorer-web/prototype/web/synthetic.js';
 
 import { folderProvider } from '../dist/bids-explorer-web/prototype/web/folder-provider.js';
@@ -12,7 +12,7 @@ test('resolves exact root and scan sidecar values and preserves overridden prove
   const provider = syntheticProvider();
   const { members } = await provider.list(folder, signal);
   const scan = members.find(({ path }) => path.endsWith('.nii'));
-  const { result, originals } = await inspectMetadata(provider, scan, signal);
+  const { result, originals } = await new WebDataset(provider).inspect(scan, signal);
   assert.equal(result.status, 'resolved');
   const echo = result.fields.find(({ key }) => key === 'EchoTime');
   assert.deepEqual(
@@ -53,7 +53,7 @@ test('a swappable provider preserves incomplete coverage and duplicate physical 
       );
     },
   };
-  const { result, originals } = await inspectMetadata(alternate, scan, signal);
+  const { result, originals } = await new WebDataset(alternate).inspect(scan, signal);
   assert.equal(result.coverage, 'incomplete');
   assert.equal(result.status, 'unresolved');
   assert.deepEqual(result.fields, []);
@@ -105,4 +105,39 @@ test('local folder files preserve paths and revision and reject mismatched selec
     folderProvider([description, picked('other/README', '')], signal),
     /one BIDS dataset/,
   );
+});
+
+test('web inspection reports a changed selection and browsing retains duplicate physical members', async () => {
+  const provider = syntheticProvider();
+  const scan = (await provider.list(folder, signal)).members.find(({ path }) =>
+    path.endsWith('.nii'),
+  );
+  const alternate = {
+    ...provider,
+    async list(path, abort) {
+      const listing = await provider.list(path, abort);
+      if (path !== folder) return listing;
+      return {
+        ...listing,
+        members: [
+          ...listing.members.filter((member) => member.id !== scan.id),
+          { ...scan, revision: 'new' },
+          { ...scan, id: 'copy', source: 'Alternate', revision: 'new' },
+        ],
+      };
+    },
+  };
+  const dataset = new WebDataset(alternate);
+  const directory = { ...dataset.root, relativePath: folder };
+  const rows = await dataset.browser.children(directory);
+  assert.equal(rows.filter(({ relativePath }) => relativePath === scan.path).length, 2);
+  assert.deepEqual(
+    rows
+      .filter(({ relativePath }) => relativePath === scan.path)
+      .map((row) => dataset.member(row).id),
+    [scan.id, 'copy'],
+  );
+  const { result } = await dataset.inspect(scan, signal);
+  assert.equal(result.status, 'unresolved');
+  assert.match(result.issues.join(' '), /selected physical source changed/);
 });

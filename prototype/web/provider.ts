@@ -1,5 +1,7 @@
+import { DatasetBrowser, type DirectoryListing } from '../../src/core/browser.js';
+import { collectMetadataInventory } from '../../src/core/metadataInventory.js';
 import type { DirectoryEntry } from '../../src/core/directory.js';
-import { inheritanceBoundary, resolveInheritance } from '../../src/core/inheritance.js';
+import { resolveInheritance } from '../../src/core/inheritance.js';
 import { parseJsonMetadata } from '../../src/core/metadata.js';
 
 export interface Member {
@@ -24,7 +26,7 @@ export interface DatasetProvider {
   read(member: Member, maxBytes: number, signal: AbortSignal): Promise<ArrayBuffer>;
 }
 
-export const imageLimit = 32 * 1024 * 1024;
+export const imageLimit = 64 * 1024 * 1024;
 
 export async function readMember(
   provider: DatasetProvider,
@@ -39,51 +41,89 @@ export async function readMember(
   return bytes;
 }
 
-export async function inspectMetadata(
-  provider: DatasetProvider,
-  scan: Member,
-  signal: AbortSignal,
-) {
-  const originals = new Map<string, Member>();
-  const toEntry = (member: Member): DirectoryEntry => {
-    const uri = JSON.stringify([member.id, member.revision]);
-    originals.set(uri, member);
-    return {
-      uri,
+/** Adapt provider members once at the boundary, retaining opaque ID plus revision. */
+export class WebDataset {
+  readonly browser: DatasetBrowser<WebDataset>;
+  readonly root: DirectoryEntry;
+  readonly #members = new WeakMap<DirectoryEntry, Member>();
+
+  constructor(readonly provider: DatasetProvider) {
+    this.browser = new DatasetBrowser(this);
+    this.root = this.browser.register({
       datasetUri: provider.id,
+      uri: provider.id,
+      relativePath: '',
+      name: provider.name,
+      kind: 'directory',
+    });
+  }
+
+  #entry(member: Member): DirectoryEntry {
+    const entry: DirectoryEntry = {
+      uri: JSON.stringify([member.id, member.revision]),
+      datasetUri: this.provider.id,
       name: member.path.split('/').at(-1)!,
       kind: member.kind,
       relativePath: member.path,
+      // The logical path alone does not identify a physical file choice.
+      logical: member.kind === 'file' ? { kind: 'resource', sources: [] } : undefined,
     };
-  };
-  const target = toEntry(scan);
-  const boundary = inheritanceBoundary(target);
-  const parts = scan.path.split('/').slice(0, -1);
-  const start = boundary ? boundary.split('/').length : 0;
-  const levels = [];
-  for (let i = start; i <= parts.length; i++) {
-    signal.throwIfAborted();
-    const relativePath = parts.slice(0, i).join('/');
-    const branch = await provider.list(relativePath, signal);
-    levels.push({ relativePath, coverage: branch.coverage, entries: branch.members.map(toEntry) });
+    this.#members.set(entry, member);
+    return entry;
   }
 
-  const result = await resolveInheritance(
-    target,
-    levels,
-    async (entry, readSignal) => {
-      const bytes = await readMember(provider, originals.get(entry.uri)!, 1024 * 1024, readSignal);
-      return parseJsonMetadata(
-        {
-          sourceUri: entry.uri,
-          text: new TextDecoder('utf-8', { fatal: true }).decode(bytes),
-          capturedAt: new Date().toISOString(),
-          revision: { size: bytes.byteLength, modifiedAt: 0 },
+  member(entry: DirectoryEntry): Member {
+    const member = this.#members.get(entry);
+    if (!member) throw new Error('Directory entry is outside this dataset session.');
+    return member;
+  }
+
+  async listBranch(directory: DirectoryEntry, signal: AbortSignal): Promise<DirectoryListing> {
+    const { members, coverage } = await this.provider.list(directory.relativePath, signal);
+    signal.throwIfAborted();
+    const entries = members.map((member) => this.#entry(member));
+    return { entries, coverage: coverage === 'complete' ? 'complete' : 'partial' };
+  }
+
+  async inspect(scan: Member, signal: AbortSignal) {
+    const inventory = await collectMetadataInventory(
+      {
+        root: () => Promise.resolve(this.root),
+        list: async (directory, abort) => {
+          // Read again to confirm the selected physical revision and include all candidates.
+          const { entries, coverage } = await this.listBranch(directory, abort);
+          return {
+            entries,
+            error: coverage === 'partial' ? 'Directory listing is incomplete.' : undefined,
+          };
         },
-        readSignal,
-      );
-    },
-    signal,
-  );
-  return { result, originals };
+        resource: (entry) => entry,
+        track: () => Promise.resolve(), // The provider checks the exact listed revision on read.
+      },
+      this.#entry(scan),
+      signal,
+    );
+    const originals = new Map<string, Member>();
+    for (const level of inventory.levels)
+      for (const entry of level.entries) originals.set(entry.uri, this.member(entry));
+
+    const result = await resolveInheritance(
+      inventory.target,
+      inventory.levels,
+      async (entry, readSignal) => {
+        const bytes = await readMember(this.provider, this.member(entry), 1024 * 1024, readSignal);
+        return parseJsonMetadata(
+          {
+            sourceUri: entry.uri,
+            text: new TextDecoder('utf-8', { fatal: true }).decode(bytes),
+            capturedAt: new Date().toISOString(),
+            revision: { size: bytes.byteLength, modifiedAt: 0 },
+          },
+          readSignal,
+        );
+      },
+      signal,
+    );
+    return { result, originals };
+  }
 }

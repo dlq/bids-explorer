@@ -20,7 +20,8 @@ async function decompress(bytes: ArrayBuffer): Promise<ArrayBuffer> {
       const next = await reader.read();
       if (next.done) break;
       size += next.value.byteLength;
-      if (size > imageLimit) throw new Error('Decompressed image exceeds the preview size limit.');
+      if (size > imageLimit)
+        throw new Error('This scan expands beyond the 64 MiB browser preview limit.');
       parts.push(next.value);
     }
   } finally {

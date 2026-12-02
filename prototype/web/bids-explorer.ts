@@ -1,9 +1,5 @@
 import { parseTable } from '../../src/core/tables.js';
-import {
-  describeEntry,
-  recognizableEntries,
-  type DirectoryEntry,
-} from '../../src/core/directory.js';
+import { describeEntry, type DirectoryEntry } from '../../src/core/directory.js';
 import {
   acquisitionResourceLabel,
   acquisitionSummary,
@@ -11,18 +7,22 @@ import {
   type Acquisition,
 } from '../../src/core/acquisitions.js';
 import {
+  directoryIcons,
   displayEntryLabel,
   displayFileDetails,
   displayFileType,
 } from '../../src/core/treeDescriptions.js';
-import { imageLimit, inspectMetadata, readMember } from './provider.js';
+import { imageLimit, WebDataset, readMember } from './provider.js';
 import type { DatasetProvider, Member } from './provider.js';
 
 const template = document.createElement('template');
 template.innerHTML = `
   <header><h2>BIDS Explorer</h2><span id="dataset"></span></header>
   <div class="layout">
-    <nav aria-label="Dataset files"><h3>Dataset files</h3><div id="tree"></div></nav>
+    <nav aria-label="Dataset files">
+      <div class="tree-heading"><h3>Dataset files</h3><button type="button" id="refresh" aria-label="Refresh dataset" title="Refresh dataset"><img alt="" /></button></div>
+      <div id="tree"></div>
+    </nav>
     <main>
       <div class="toolbar">
         <h3 id="scan">Select a scan</h3>
@@ -39,6 +39,7 @@ template.innerHTML = `
 
 export class BidsExplorer extends HTMLElement {
   #provider?: DatasetProvider;
+  #dataset?: WebDataset;
   #session?: AbortController;
   #metadataRequest?: AbortController;
   #imageRequest?: AbortController;
@@ -52,6 +53,11 @@ export class BidsExplorer extends HTMLElement {
     css.rel = 'stylesheet';
     css.href = new URL('./explorer.css', import.meta.url).href;
     this.#shadow.append(css, template.content.cloneNode(true));
+    this.#get<HTMLImageElement>('#refresh img').src = new URL(
+      './icons/refresh.svg',
+      import.meta.url,
+    ).href;
+    this.#get('#refresh').addEventListener('click', () => this.refresh());
     this.#get('#backend').addEventListener('change', () => {
       if (this.#scan && /\.nii(?:\.gz)?$/i.test(this.#scan.path)) void this.#openScan();
     });
@@ -76,6 +82,13 @@ export class BidsExplorer extends HTMLElement {
     this.#loadDataset();
   }
 
+  refresh() {
+    const dataset = this.#dataset;
+    if (!dataset || !this.isConnected) return;
+    dataset.browser.refresh(dataset.root);
+    this.#loadDataset(dataset);
+  }
+
   disconnectedCallback() {
     this.#cancel();
   }
@@ -86,13 +99,15 @@ export class BidsExplorer extends HTMLElement {
 
   #cancel() {
     this.#session?.abort();
+    this.#dataset?.browser.cancel();
     this.#metadataRequest?.abort();
     this.#imageRequest?.abort();
     this.#get('#viewer').replaceChildren();
   }
 
-  #loadDataset() {
+  #loadDataset(existing?: WebDataset) {
     this.#cancel();
+    this.#dataset = undefined;
     this.#scan = undefined;
     this.#selected = undefined;
     this.#get('#scan').textContent = 'Select a scan';
@@ -100,38 +115,30 @@ export class BidsExplorer extends HTMLElement {
     this.#get('#metadata').textContent = 'Select a scan to inspect its metadata.';
     this.#get('#dataset').textContent = this.#provider?.name ?? '';
     const tree = this.#get('#tree');
+    this.#get<HTMLButtonElement>('#refresh').disabled = !this.#provider;
     if (!this.#provider) {
       tree.textContent = 'Connect a dataset provider.';
       return;
     }
     this.#session = new AbortController();
-    void this.#list(this.#provider, '', tree, this.#session.signal);
+    const dataset = existing ?? new WebDataset(this.#provider);
+    this.#dataset = dataset;
+    void this.#list(dataset, dataset.root, tree, this.#session.signal);
   }
 
   async #list(
-    provider: DatasetProvider,
-    path: string,
+    dataset: WebDataset,
+    directory: DirectoryEntry,
     container: HTMLElement,
     signal: AbortSignal,
   ) {
     container.textContent = 'Loading files…';
     try {
-      const { members, coverage } = await provider.list(path, signal);
+      const visible = await dataset.browser.children(directory);
       signal.throwIfAborted();
+      const { coverage, error } = dataset.browser.snapshot(directory);
+      if (error) throw new Error(error.message);
       const list = document.createElement('ul');
-      const originals = new Map<DirectoryEntry, Member>();
-      const entries = members.map((member): DirectoryEntry => {
-        const entry = {
-          datasetUri: provider.id,
-          uri: member.id,
-          name: member.path.split('/').at(-1)!,
-          relativePath: member.path,
-          kind: member.kind,
-        };
-        originals.set(entry, member);
-        return entry;
-      });
-      const visible = await recognizableEntries(entries, signal);
       const projected = await projectAcquisitionRows(visible, coverage === 'complete', signal);
       const labelKey = (entry: DirectoryEntry) =>
         JSON.stringify([
@@ -148,7 +155,7 @@ export class BidsExplorer extends HTMLElement {
       }
       for (const row of projected) {
         const entry = 'image' in row ? row.image : row;
-        const member = originals.get(entry)!;
+        const member = dataset.member(entry);
         const display = displayEntryLabel(entry);
         const label = counts.get(labelKey(entry))! > 1 ? entry.name : display;
         const role = displayFileType(entry) ?? describeEntry(entry);
@@ -160,7 +167,7 @@ export class BidsExplorer extends HTMLElement {
         const item = document.createElement('li');
         list.append(item);
         if ('image' in row) {
-          item.append(this.#acquisition(row, originals, label, description, signal));
+          item.append(this.#acquisition(row, dataset, label, description, signal));
         } else if (member.kind === 'directory') {
           // Providers expose one merged logical directory for each path.
           const folder = document.createElement('details');
@@ -173,7 +180,7 @@ export class BidsExplorer extends HTMLElement {
             'toggle',
             () => {
               if (folder.open && !contents.hasChildNodes())
-                void this.#list(provider, member.path, contents, signal);
+                void this.#list(dataset, entry, contents, signal);
             },
             { signal },
           );
@@ -182,12 +189,10 @@ export class BidsExplorer extends HTMLElement {
         }
       }
       container.replaceChildren(list);
-      if (!list.childElementCount || coverage === 'incomplete') {
+      if (!list.childElementCount || coverage === 'partial') {
         const note = document.createElement('p');
         note.textContent =
-          coverage === 'incomplete'
-            ? 'Directory listing is incomplete.'
-            : 'No BIDS entries to show.';
+          coverage === 'partial' ? 'Directory listing is incomplete.' : 'No BIDS entries to show.';
         container.append(note);
       }
     } catch (error) {
@@ -205,7 +210,7 @@ export class BidsExplorer extends HTMLElement {
   ) {
     const button = document.createElement('button');
     button.type = 'button';
-    this.#labelRow(button, label, description, entry);
+    this.#labelRow(button, label, description, entry, metadataOnly);
     if (metadataOnly) {
       button.dataset.metadataFor = entry.relativePath;
       delete button.dataset.path;
@@ -217,7 +222,7 @@ export class BidsExplorer extends HTMLElement {
 
   #acquisition(
     acquisition: Acquisition,
-    originals: Map<DirectoryEntry, Member>,
+    dataset: WebDataset,
     label: string,
     description: string[],
     signal: AbortSignal,
@@ -243,24 +248,18 @@ export class BidsExplorer extends HTMLElement {
         if (acquisition.echoes) {
           for (const member of acquisition.members)
             append(
-              this.#fileRow(member, originals.get(member)!, displayEntryLabel(member), [], signal),
+              this.#fileRow(member, dataset.member(member), displayEntryLabel(member), [], signal),
             );
           for (const echo of acquisition.echoes) {
             const detail = displayFileDetails(echo.image)
               .split(' · ')
               .find((value) => value.startsWith('Echo '));
             append(
-              this.#acquisition(
-                echo,
-                originals,
-                detail ?? displayEntryLabel(echo.image),
-                [],
-                signal,
-              ),
+              this.#acquisition(echo, dataset, detail ?? displayEntryLabel(echo.image), [], signal),
             );
           }
         } else {
-          const original = originals.get(image)!;
+          const original = dataset.member(image);
           append(this.#fileRow(image, original, 'Image', ['NIfTI image'], signal));
           append(
             this.#fileRow(
@@ -276,7 +275,7 @@ export class BidsExplorer extends HTMLElement {
             append(
               this.#fileRow(
                 member,
-                originals.get(member)!,
+                dataset.member(member),
                 acquisitionResourceLabel(member),
                 [],
                 signal,
@@ -289,18 +288,42 @@ export class BidsExplorer extends HTMLElement {
     return group;
   }
 
-  #labelRow(row: HTMLElement, label: string, description: string[], entry: DirectoryEntry) {
+  #labelRow(
+    row: HTMLElement,
+    label: string,
+    description: string[],
+    entry: DirectoryEntry,
+    metadataOnly = false,
+  ) {
     row.classList.add('tree-row');
     row.dataset.path = entry.relativePath;
     row.title = entry.relativePath;
-    const icon = document.createElement('span');
-    icon.className = entry.kind === 'directory' ? 'folder-icon' : 'file-icon';
-    icon.setAttribute('aria-hidden', 'true');
-    const primary = document.createElement('span');
-    primary.textContent = label;
-    const secondary = document.createElement('small');
-    secondary.textContent = description.join(' · ');
-    row.append(icon, primary, secondary);
+    const role = describeEntry(entry);
+    const iconName = metadataOnly
+      ? 'info'
+      : entry.kind === 'directory'
+        ? (directoryIcons[role] ?? 'folder')
+        : /\.nii(?:\.gz)?$/i.test(entry.name)
+          ? 'imaging'
+          : entry.name.endsWith('.json')
+            ? 'json'
+            : entry.name.endsWith('.tsv')
+              ? 'list-flat'
+              : entry.name.endsWith('.edf')
+                ? 'pulse'
+                : 'file';
+    const icon = document.createElement('img');
+    icon.className = 'tree-icon';
+    icon.src = new URL(`./icons/${iconName}.svg`, import.meta.url).href;
+    icon.alt = '';
+    const text = document.createElement('span');
+    text.textContent = label;
+    if (description.length) {
+      const secondary = document.createElement('small');
+      secondary.textContent = description.join(' · ');
+      text.append(secondary);
+    }
+    row.append(icon, text);
   }
 
   #select(scan: Member, button: HTMLButtonElement, metadataOnly: boolean) {
@@ -318,7 +341,7 @@ export class BidsExplorer extends HTMLElement {
     );
     if (this.#scan !== scan || !this.isConnected) return;
     if (/\.nii(?:\.gz)?$/i.test(scan.path)) {
-      void this.#showMetadata(this.#provider!, scan);
+      void this.#showMetadata(this.#dataset!, scan);
       if (metadataOnly) {
         this.#imageRequest?.abort();
         this.#get('#viewer').replaceChildren();
@@ -331,14 +354,14 @@ export class BidsExplorer extends HTMLElement {
     }
   }
 
-  async #showMetadata(provider: DatasetProvider, scan: Member) {
+  async #showMetadata(dataset: WebDataset, scan: Member) {
     this.#metadataRequest?.abort();
     this.#metadataRequest = new AbortController();
     const { signal } = this.#metadataRequest;
     const panel = this.#get('#metadata');
     panel.textContent = 'Resolving metadata…';
     try {
-      const { result, originals } = await inspectMetadata(provider, scan, signal);
+      const { result, originals } = await dataset.inspect(scan, signal);
       signal.throwIfAborted();
       panel.replaceChildren();
       const note = document.createElement('p');

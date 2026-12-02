@@ -3,12 +3,13 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 
 const require = createRequire(import.meta.url);
-const { chromium } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium, webkit } = require(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const engine = process.env.BIDS_WEB_ENGINE === 'webkit' ? webkit : chromium;
 const url = process.env.BIDS_WEB_URL ?? 'http://127.0.0.1:4317/prototype/web/';
 const screenshots = process.env.BIDS_WEB_SCREENSHOTS;
-const browser = await chromium.launch({
+const browser = await engine.launch({
   executablePath: process.env.CHROMIUM_EXECUTABLE,
-  args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: engine === chromium ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : [],
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
@@ -154,13 +155,29 @@ try {
       if (screenshots)
         await page.screenshot({ path: resolve(screenshots, `ds000114-${backend}.png`) });
     }
+    await row('sub-01/ses-test/anat').click();
+    const anatomy = 'sub-01/ses-test/anat/sub-01_ses-test_T1w.nii.gz';
+    await openScan(anatomy);
+    for (const backend of ['NiiVue', 'BrainBrowser']) {
+      await page.getByLabel('Viewer').selectOption(backend);
+      await page.getByText(`${backend} ready.`, { exact: true }).waitFor({ timeout: 25_000 });
+      assert.equal(await frame.locator('canvas').count(), backend === 'BrainBrowser' ? 3 : 1);
+      const icon = row(anatomy).locator('img');
+      assert.equal(await icon.evaluate((image) => image.complete && image.naturalWidth > 0), true);
+      if (screenshots)
+        await page.screenshot({ path: resolve(screenshots, `ds000114-T1w-${backend}.png`) });
+    }
     console.log(
       'OpenNeuro ds000114: folder browsing, participants preview, inherited TR and both viewers passed.',
     );
   }
+  await page.getByRole('button', { name: 'Refresh dataset' }).click();
+  assert.equal(await page.locator('iframe').count(), 0);
+  await row('sub-01').waitFor();
+  assert.equal(await row('sub-01').evaluate((summary) => summary.parentElement.open), false);
   assert.deepEqual(errors, []);
   console.log(
-    `Chromium ${browser.version()}: both viewers, metadata, frames, resizing and provider replacement passed.`,
+    `${engine.name()} ${browser.version()}: both viewers, metadata, frames, resizing and provider replacement passed.`,
   );
 } finally {
   await browser.close();

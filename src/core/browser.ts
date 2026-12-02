@@ -3,8 +3,21 @@ import {
   recognizableEntries,
   type DirectoryEntry,
   type DirectorySource,
-} from './directory';
+} from './directory.js';
 import type { Coverage } from './resources';
+
+export interface DirectoryListing {
+  readonly entries: readonly DirectoryEntry[];
+  readonly coverage: 'complete' | 'partial';
+}
+
+export type BrowsingSource = Pick<DirectorySource, 'refresh'> &
+  (
+    | Pick<DirectorySource, 'children'>
+    | {
+        listBranch(parent: DirectoryEntry, signal: AbortSignal): Promise<DirectoryListing>;
+      }
+  );
 
 export interface BranchSnapshot {
   readonly coverage: Coverage;
@@ -22,12 +35,12 @@ interface Loading {
 const unknown: BranchSnapshot = Object.freeze({ coverage: 'unknown', children: [], stale: false });
 
 /** All coverage is for immediate children only; no claim about unexpanded descendants. */
-export class DatasetBrowser {
+export class DatasetBrowser<Source extends BrowsingSource = DirectorySource> {
   private readonly roots = new Map<string, DirectoryEntry>();
   private readonly snapshots = new Map<string, BranchSnapshot>();
   private readonly loading = new Map<string, Loading>();
 
-  constructor(readonly source: DirectorySource) {}
+  constructor(readonly source: Source) {}
 
   datasets(): readonly DirectoryEntry[] {
     return [...this.roots.values()];
@@ -97,9 +110,13 @@ export class DatasetBrowser {
     try {
       await Promise.resolve();
       controller.signal.throwIfAborted();
-      const physical = await (next
-        ? next(controller.signal)
-        : this.source.children(entry, controller.signal));
+      const signal = controller.signal;
+      const listed = next
+        ? { entries: await next(signal), coverage: 'complete' }
+        : 'listBranch' in this.source
+          ? await this.source.listBranch(entry, signal)
+          : { entries: await this.source.children(entry, signal), coverage: 'complete' };
+      const physical = listed.entries;
       const paging = physical.find((row) => row.paging)?.paging;
       const rows = paging ? physical.filter((row) => !row.paging) : physical;
       const children = await recognizableEntries(rows, controller.signal);
@@ -108,7 +125,10 @@ export class DatasetBrowser {
         key,
         Object.freeze({
           coverage:
-            paging && (paging.next || paging.page > 1 || paging.failures) ? 'partial' : 'complete',
+            listed.coverage === 'partial' ||
+            (paging && (paging.next || paging.page > 1 || paging.failures))
+              ? 'partial'
+              : 'complete',
           children,
           paging,
           stale: false,
