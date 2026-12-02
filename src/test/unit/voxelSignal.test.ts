@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readVoxelSignal, signalTime } from '../../webview/voxelSignal';
+import { readVoxelSignal, resolveSignalTiming, signalTime } from '../../webview/voxelSignal';
 
 void test('signal preserves voxel values, irregular frame times and missing samples', async () => {
   const signal = await readVoxelSignal(
@@ -66,4 +66,18 @@ void test('obsolete signal work stops before reading more voxel data', async () 
   );
   assert.equal(signal, undefined);
   assert.equal(reads, 256);
+});
+
+void test('signal timing prefers exact recorded starts, then TR, then explicit header time units', () => {
+  const header = { units: 18, step: 2000, offset: 1000 };
+  assert.deepEqual(
+    resolveSignalTiming(3, { starts: [0, 2, 5], step: 1 }, header).starts,
+    [0, 2, 5],
+  );
+  assert.equal(
+    resolveSignalTiming(3, { starts: [0, 2], step: 1 }, header).source,
+    'JSON RepetitionTime',
+  );
+  assert.equal(signalTime(2, resolveSignalTiming(3, {}, header)), 5);
+  assert.equal(resolveSignalTiming(3, {}, { ...header, units: 2 }).source, undefined);
 });

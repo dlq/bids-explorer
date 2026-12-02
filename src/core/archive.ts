@@ -1,4 +1,4 @@
-import { setImmediate } from 'node:timers/promises';
+import { yieldTask } from './yieldTask.js';
 import type { PhysicalResource } from './resources';
 import type { SourceRevision } from './sourceRevision';
 
@@ -89,7 +89,7 @@ export async function mergeArchivePlacements(
     for (const member of index.members) {
       if (++seen > 100_000) throw new Error('Collection exceeds 100,000 member records.');
       if (seen % 256 === 0) {
-        await setImmediate();
+        await yieldTask();
         signal.throwIfAborted();
       }
       const original = member.resource.memberPath.replace(/\/$/, '');
@@ -112,7 +112,7 @@ export async function mergeArchivePlacements(
   const result: ArchiveLogicalEntry[] = [];
   for (const [relativePath, entry] of entries) {
     if (result.length % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     result.push(

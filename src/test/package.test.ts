@@ -71,6 +71,18 @@ void test('the portable VSIX excludes native build bindings and development sour
   );
 });
 
+void test('the VSIX excludes standalone web, BrainBrowser and CBRAIN assets', async () => {
+  const { files } = await inspected;
+  assert.deepEqual(
+    [...files].filter(
+      (name) =>
+        /^extension\/(prototype|dist|out\/browser\/prototype)\//.test(name) ||
+        /brainbrowser|cbrain|viewerFixture/i.test(name),
+    ),
+    [],
+  );
+});
+
 void test('the VSIX contains its declared entry, approved icon and every preview client', async () => {
   const { files, contents } = await inspected;
   const packaged = JSON.parse(
@@ -102,5 +114,10 @@ void test('the VSIX contains its declared entry, approved icon and every preview
     assert.ok(
       files.has('extension/out/browser/webview/' + client.replace(/\.ts$/, '.js')),
       `Missing packaged preview client: ${client}`,
+    );
+  for (const module of ['viewerState', 'niivueNavigation', 'voxelSignal'])
+    assert.ok(
+      files.has(`extension/out/browser/webview/${module}.js`),
+      `Missing viewer module: ${module}`,
     );
 });

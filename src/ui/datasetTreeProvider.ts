@@ -1,6 +1,6 @@
 import {
-  groupAcquisitions,
-  groupEchoCollections,
+  acquisitionResourceLabel,
+  projectAcquisitionRows,
   compareLogicalEntries,
   type Acquisition,
 } from '../core/acquisitions';
@@ -14,6 +14,7 @@ import {
 import { entryArchiveUri } from '../core/archiveUri';
 import * as vscode from 'vscode';
 import {
+  directoryIcons,
   displayEntryLabel,
   displayFileDetails,
   displayFileType,
@@ -30,27 +31,6 @@ import { isJsonMetadata } from './metadataPreview';
 import { isGradientFile } from './gradientPreview';
 import { DatasetBrowser } from '../core/browser';
 import { describeEntry, entryKey, orderEntries, type DirectoryEntry } from '../core/directory';
-
-// Use the same semantic labels as the tree description, with theme-aware built-in icons.
-const directoryIcons: Readonly<Record<string, string>> = {
-  Dataset: 'database',
-  'ZIP archive': 'file-zip',
-  'Tar archive': 'file-zip',
-  Participant: 'person',
-  'Participant / session (combined)': 'person',
-  Session: 'calendar',
-  Derivatives: 'git-branch',
-  Pipeline: 'settings-gear',
-  Anatomical: 'layers',
-  Functional: 'pulse',
-  Diffusion: 'git-merge',
-  'Field maps': 'symbol-color',
-  Perfusion: 'graph',
-  EEG: 'radio-tower',
-  MEG: 'magnet',
-  'Intracranial EEG': 'circuit-board',
-  PET: 'beaker',
-};
 
 export interface EntryElement {
   readonly type: 'entry';
@@ -455,18 +435,7 @@ export class DatasetTreeProvider
         child(element.entry, 'Image'),
         { ...child(element.entry, 'Acquisition metadata'), metadataAction: true },
         ...element.acquisition.members.map((entry) =>
-          child(
-            entry,
-            entry.name.endsWith('_events.json')
-              ? 'Event definitions'
-              : entry.name.endsWith('.json')
-                ? 'Original JSON'
-                : entry.name.endsWith('.bval')
-                  ? 'B-values'
-                  : entry.name.endsWith('.bvec')
-                    ? 'B-vectors'
-                    : 'Events',
-          ),
+          child(entry, acquisitionResourceLabel(entry)),
         ),
       ];
     }
@@ -502,32 +471,11 @@ export class DatasetTreeProvider
     this.projections.set(projectionKey, controller);
     let ordered: readonly (DirectoryEntry | Acquisition)[];
     try {
-      const projected =
-        snapshot.coverage === 'complete'
-          ? await groupEchoCollections(
-              await groupAcquisitions(children, controller.signal),
-              controller.signal,
-            )
-          : children;
-      const byKey = new Map(
-        projected.map((row) => [entryKey('image' in row ? row.image : row), row]),
+      ordered = await projectAcquisitionRows(
+        children,
+        snapshot.coverage === 'complete',
+        controller.signal,
       );
-      const anchors = projected.map((row) =>
-        'image' in row
-          ? { ...row.image, kind: 'directory' as const }
-          : row.metadataVersions
-            ? { ...row, kind: 'file' as const }
-            : row,
-      );
-      const original = (anchor: DirectoryEntry): DirectoryEntry => {
-        const row = byKey.get(entryKey(anchor))!;
-        return 'image' in row ? row.image : row;
-      };
-      ordered = (
-        await orderEntries(anchors, controller.signal, true, (a, b) =>
-          compareLogicalEntries(original(a), original(b)),
-        )
-      ).map((row) => byKey.get(entryKey(row))!);
     } catch (error) {
       if (!controller.signal.aborted) throw error;
       ordered = children;

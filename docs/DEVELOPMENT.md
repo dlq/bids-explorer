@@ -13,6 +13,10 @@ Display name: **BIDS Explorer**; package/directory: `bids-explorer`; commands/se
 
 The repository includes a TypeScript workspace extension, a read-only directory browser, gradient and literal dataset-description previews, explicit selected-file JSON inheritance/DWI companion reports, bounded participant/session/scan tables and dictionaries, and build/test tooling. Directory registration and browsing are implemented. ZIP and tar browsing reuse completed inventories across reloads. Participant derivative branches and BIDS Availability support explicit links between registered raw and derivative datasets. SquashFS availability snapshots persist on the workspace host. ZIP/loose sources now share logical subject/session navigation, with original entries retained in `logical.sources`. ZIP inventory inspection and saved ZIP and tar placements are implemented; see [ZIP development notes](ZIP.md). Large public samples live outside this checkout as documented in TEST_DATA.md; Strata remains a separate reference project. Local-only SSH test locations are in ignored `.local/strata-test-context.json`; read them only for an authorized test task.
 
+## Target requirements
+
+Use the [development and operational requirements](REQUIREMENTS.md) to choose extension, shared-code, web or portal setup and checks. Extension contributors do not need BrainBrowser or CBRAIN. Shared behavior changes also need the web provider/browser evidence on the research branch; `npm run check` alone does not execute those tests. Target-specific web and portal commands remain in their own guides.
+
 ## Prerequisites and setup
 
 Install Node.js 22.23.4 (the version in `.nvmrc`; with nvm, run `nvm install` and `nvm use`) and VS Code 1.96 or newer. Then:
@@ -31,7 +35,7 @@ npm run package           # Creates dist/bids-explorer-<version>.vsix
 
 Packaging rebuilds `out/` from scratch, includes the NiiVue ESM bundle used by the viewer, and runs `test:package` against the produced VSIX. Source files, alternate NiiVue builds, test output and local release artifacts stay out of the VSIX.
 
-The integration runner needs network access on its first run and a graphical session (CI uses Xvfb). The test configuration uses disposable user-data and extension directories so ordinary VS Code windows can stay open. Install the VSIX using **Extensions: Install from VSIX**. The manifest uses the confirmed Marketplace publisher `MCIN-dlq`. The [Marketplace workflow](PUBLISHING.md) has published versions 1.0.1 through 1.0.4 using its active trust policy. Packaging includes the MIT license and checks for it. The [initial CodeQL review](CODEQL_REVIEW.md) is complete; later publication still requires an explicitly authorized release.
+The integration runner needs network access on its first run and a graphical session (CI uses Xvfb). The test configuration uses disposable user-data and extension directories so ordinary VS Code windows can stay open. Install the VSIX using **Extensions: Install from VSIX**. The manifest uses the confirmed Marketplace publisher `MCIN-dlq`. The [Marketplace workflow](PUBLISHING.md) uses its configured OIDC trust policy for explicitly authorized extension releases. Packaging includes the MIT license and checks for it. The [initial CodeQL review](CODEQL_REVIEW.md) is complete; later publication still requires an explicitly authorized release.
 
 The host and browser builds use `tsconfig.json` and `tsconfig.webview.json`. The portable gradient model and metadata message types are shared without a separate bundler; the built-in image viewer uses the packaged NiiVue library. Type-only metadata/snapshot/revision contracts are `.d.ts` modules, keeping Node IO/parsing out of browser imports. `npm run build` and `npm run typecheck` cover both; F5 starts `watch:host` and `watch:webview`. The packaged preview loads its ESM entry and model from `out/browser/`, with styles in `media/`. The metadata entry is `out/browser/webview/metadataClient.js` and the table entry is `out/browser/webview/tableClient.js`; parsing runs on the host, using the shared bounded text reader and a lossless field scanner. Selected-file syntax/resource checks do not invoke a BIDS validator.
 
@@ -40,7 +44,7 @@ To test an existing VS Code installation, set `BIDS_EXPLORER_TEST_VSCODE_PATH` t
 ## Architecture and remote development
 
 - `src/extension.ts`: activation, commands and disposable ownership.
-- `src/core/`: VS Code-independent dataset models, parsers and resource identity.
+- `src/core/`: VS Code-independent dataset models, parsers and resource identity. Only the verified portable subset is shared with browser builds; some helpers use Node APIs.
 - `src/sources/`: workspace-host readers, archive adapters and caches.
 - `src/ui/`: extension-host tree providers, commands' presentation helpers and webview panel lifecycle.
 - `src/webview/`: browser-side preview scripts. The browser build emits these and their shared modules into `out/browser/`.
@@ -112,7 +116,7 @@ Run `npm run security` (requires uv) and `npm audit --audit-level=high` alongsid
 
 ## Versioning
 
-The current manifest version is `1.0.4`, the `v1.0.4` maintenance release with public source at [dlq/bids-explorer](https://github.com/dlq/bids-explorer) and Marketplace automation configured. [PLANS.md](../PLANS.md) records release themes and linked work items; [VERSIONING.md](../VERSIONING.md) defines release conventions. The manifest version determines VSIX filenames such as `bids-explorer-1.0.4.vsix` and release tags such as `v1.0.4`. Ordinary development stays in the changelog's Unreleased section until an actual release is prepared.
+`package.json` and the lockfile are authoritative for the extension version. [PLANS.md](../PLANS.md) records release themes and linked work items; [VERSIONING.md](../VERSIONING.md) defines release conventions. Derive VSIX filenames and release tags from the manifest. Web research builds and portal artifacts have separate distribution requirements and do not authorize an extension version bump. Ordinary development stays in the changelog's Unreleased section until an actual release is prepared.
 
 ## Public dataset smoke tests
 

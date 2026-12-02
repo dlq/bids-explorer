@@ -54,3 +54,27 @@ export async function readVoxelSignal(
   }
   return signal;
 }
+
+/** Resolve recorded metadata first. Use header timing only for explicit temporal units. */
+export function resolveSignalTiming(
+  total: number,
+  recorded: SignalTiming,
+  header: { units: number; step: number; offset: number },
+): SignalTiming {
+  if (recorded.starts?.length === total) return { ...recorded, source: 'JSON frame times' };
+  if (recorded.step && Number.isFinite(recorded.step * (total - 1)))
+    return { ...recorded, starts: undefined, source: 'JSON RepetitionTime' };
+  const scale =
+    new Map([
+      [8, 1],
+      [16, 0.001],
+      [24, 0.000001],
+    ]).get(header.units & 56) ?? 0;
+  const step = header.step * scale;
+  return {
+    units: recorded.units,
+    ...(step > 0 && Number.isFinite(step * (total - 1) + header.offset * scale)
+      ? { step, offset: header.offset * scale, source: 'NIfTI header' }
+      : {}),
+  };
+}

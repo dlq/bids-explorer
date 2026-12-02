@@ -1,7 +1,8 @@
 import { setImmediate } from 'node:timers/promises';
 import { isRecognizedBidsEntry, type DirectoryEntry } from '../core/directory';
 import { layoutHint, logicalChildren } from '../core/logicalLayout';
-import { readSquashfsRoot, type SquashfsPage, type SquashfsPageRead } from './squashfsDirectory';
+import { readSquashfsRoot } from './squashfsDirectory';
+import type { SquashfsPage, SquashfsPageRead } from '../core/squashfsPage';
 
 export const squashfsSuffix = /\.(squashfs|sqfs|sqsh)$/i;
 const pageSize = 200;

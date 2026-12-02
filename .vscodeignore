@@ -5,12 +5,14 @@
 src/**
 test/**
 docs/**
+prototype/**
 dist/**
 *.vsix
 **/.DS_Store
 **/*.map
 out/test/**
 out/webview/**
+out/browser/prototype/**
 node_modules/@niivue/niivue/src/**
 node_modules/@niivue/niivue/build/**
 node_modules/@niivue/niivue/dist/index.d.ts

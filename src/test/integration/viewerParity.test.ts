@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import * as vscode from 'vscode';
+import { DatasetBrowser } from '../../core/browser';
+import { LocalDirectorySource } from '../../sources/localDirectory';
+import { DatasetTreeProvider } from '../../ui/datasetTreeProvider';
+import type { ImageState } from '../../webview/imageViewTypes';
+import { extensionId } from '../extensionId';
+import { viewerFixture } from '../viewerFixture';
+import { assertHostMessages } from './assertHostMessages';
+
+suite('Shared viewer fixture', () => {
+  test('extension matches web coordinates, voxel values, trace and frame commands', async function () {
+    this.timeout(30000);
+    await vscode.extensions.getExtension(extensionId)!.activate();
+    const folder = await mkdtemp(join(tmpdir(), 'bids-shared-viewer-'));
+    const provider = new DatasetTreeProvider(new DatasetBrowser(new LocalDirectorySource()));
+    try {
+      await writeFile(join(folder, 'sub-01_task-rest_bold.nii'), new Uint8Array(viewerFixture(8)));
+      const root = provider.browser.register(
+        await provider.browser.source.root(vscode.Uri.file(folder).toString()),
+      );
+      const [entry] = await provider.getChildren(provider.element(root));
+      const panel = await vscode.commands.executeCommand<vscode.WebviewPanel>(
+        'bidsExplorer.openFile',
+        entry,
+      );
+      assert.ok(panel);
+      let state: Partial<ImageState> = {};
+      const listener = panel.webview.onDidReceiveMessage((message: Partial<ImageState>) => {
+        state = { ...state, ...message, signal: message.signal ?? state.signal };
+      });
+      async function waitFor(expected: () => boolean, label: string) {
+        const end = Date.now() + 7000;
+        while (!expected()) {
+          assert.ok(Date.now() < end, label + ': ' + JSON.stringify(state));
+          await panel.webview.postMessage('inspect');
+          await new Promise((done) => setTimeout(done, 25));
+        }
+      }
+      const command = (action: string, value?: unknown) =>
+        panel.webview.postMessage({ type: 'imageControl', control: { action, value } });
+      try {
+        await assertHostMessages(panel.webview, 'inspect');
+        await waitFor(() => state.loadedFrames === 8, 'full dataset');
+        await command('position', { space: 'voxel', coordinates: [9, 17, 8] });
+        await waitFor(
+          () => state.voxelValue === '87' && state.signal?.values.length === 8,
+          'first voxel',
+        );
+        assert.deepEqual(state.coordinates?.physical, [-14, -7.5, -12]);
+        assert.deepEqual(state.signal?.values, [87, 91, 95, 99, 103, 107, 111, 115]);
+        assert.deepEqual(state.signal?.x, [0, 2, 4, 6, 8, 10, 12, 14]);
+        await command('frame', 8);
+        await waitFor(() => state.voxelValue === '115', 'last volume');
+        assert.equal(state.signalPosition, 14);
+        await command('position', { space: 'physical', coordinates: [-12, -5, -9] });
+        await waitFor(() => state.voxelValue === '121', 'physical position');
+        assert.deepEqual(state.coordinates?.voxel, [10, 18, 9]);
+        await command('playbackRate', 2);
+        await command('play');
+        await waitFor(
+          () => state.playing === true && state.display?.frame === 2,
+          'playback restart',
+        );
+        await command('pause');
+        await waitFor(() => state.playing === false, 'paused');
+      } finally {
+        listener.dispose();
+        panel.dispose();
+      }
+    } finally {
+      provider.dispose();
+      await rm(folder, { recursive: true, force: true });
+    }
+  });
+});

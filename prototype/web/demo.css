@@ -1,0 +1,19 @@
+body {
+  margin: 0;
+  background: #eaf0f6;
+}
+body > main {
+  max-width: 1200px;
+  margin: 24px auto;
+  padding: 0 12px;
+}
+.dataset-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 12px;
+  font:
+    14px system-ui,
+    sans-serif;
+}

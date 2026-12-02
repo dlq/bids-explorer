@@ -230,3 +230,27 @@ void test('a failed page keeps the displayed page and both navigation directions
   assert.equal(h.browser.snapshot(root).error, undefined);
   assert.deepEqual(h.calls, ['']);
 });
+
+void test('explicit provider coverage uses the same cached and cancellable browser session', async () => {
+  let requests = 0;
+  const root = entry();
+  const browser = new DatasetBrowser({
+    listBranch: () => {
+      requests++;
+      return Promise.resolve({
+        entries: [entry('sub-01')],
+        coverage: requests === 1 ? ('partial' as const) : ('complete' as const),
+      });
+    },
+  });
+  browser.register(root);
+  await browser.children(root);
+  await browser.children(root);
+  assert.equal(requests, 1);
+  assert.equal(browser.snapshot(root).coverage, 'partial');
+  browser.refresh(root);
+  assert.equal(browser.snapshot(root).stale, true);
+  await browser.children(root);
+  assert.equal(requests, 2);
+  assert.equal(browser.snapshot(root).coverage, 'complete');
+});

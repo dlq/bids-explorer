@@ -1,5 +1,5 @@
-import { setImmediate } from 'node:timers/promises';
-import { interpretEntry } from './entities';
+import { yieldTask } from './yieldTask.js';
+import { interpretEntry } from './entities.js';
 import type { DirectoryEntry } from './directory';
 import type { JsonMetadata, RecordedMetadataField } from './metadataTypes';
 
@@ -125,7 +125,7 @@ export async function resolveInheritance(
       throw new Error('Metadata inventory exceeds 50,000 entries per level.');
     for (const entry of level.entries) {
       if (++count % 256 === 0) {
-        await setImmediate();
+        await yieldTask();
         signal.throwIfAborted();
       }
       if (
@@ -162,7 +162,7 @@ export async function resolveInheritance(
       const metadata = await load(candidate.entry, signal);
       if (metadata.snapshot.sourceUri !== candidate.entry.uri)
         throw new Error('Metadata snapshot source does not match candidate.');
-      bytes += Buffer.byteLength(metadata.snapshot.text);
+      bytes += new TextEncoder().encode(metadata.snapshot.text).byteLength;
       if (bytes > 8 * 1024 * 1024) throw new Error('Metadata resolution exceeds 8 MiB of JSON.');
       if (metadata.duplicateKeys.length)
         issues.push(`Duplicate JSON keys: ${candidate.entry.relativePath}`);

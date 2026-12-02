@@ -1,7 +1,7 @@
-import { tarSuffix } from './archive';
-import { setImmediate } from 'node:timers/promises';
-import { combinedFolder } from './entities';
-import { isRecognizedBidsEntry, orderEntries, type DirectoryEntry } from './directory';
+import { tarSuffix } from './archive.js';
+import { yieldTask } from './yieldTask.js';
+import { combinedFolder } from './entities.js';
+import { isRecognizedBidsEntry, orderEntries, type DirectoryEntry } from './directory.js';
 
 /** Archive names supply provisional placement within an explicitly registered dataset only. */
 export function layoutHint(
@@ -54,7 +54,7 @@ export async function logicalChildren(
   const result: DirectoryEntry[] = [];
   for (let i = 0; i < physical.length; i++) {
     if (i % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     const entry = physical[i];
@@ -112,7 +112,7 @@ export async function logicalChildren(
   let published = 0;
   for (const [key, group] of groups) {
     if (published++ % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     const [name] = JSON.parse(key) as [string, string];
@@ -125,7 +125,7 @@ export async function logicalChildren(
   const recognizedNames = new Set<string>();
   for (let i = 0; i < result.length; i++) {
     if (i % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     const entry = result[i];
@@ -136,7 +136,7 @@ export async function logicalChildren(
   const marked: DirectoryEntry[] = [];
   for (let i = 0; i < result.length; i++) {
     if (i % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     const entry = result[i];

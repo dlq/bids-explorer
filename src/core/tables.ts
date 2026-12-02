@@ -1,4 +1,4 @@
-import { setImmediate } from 'node:timers/promises';
+import { yieldTask } from './yieldTask.js';
 import type { TextSnapshot } from './textSnapshot';
 import type { TableRow, TableSnapshot } from './tableTypes';
 
@@ -40,7 +40,7 @@ export class TableRecords {
     let i = 0;
     for (; i < end; i++) {
       if (i % 4096 === 0) {
-        await setImmediate();
+        await yieldTask();
         signal.throwIfAborted();
       }
       const ch = input[i];
@@ -126,7 +126,7 @@ export async function parseTable(
 ): Promise<TableSnapshot> {
   signal.throwIfAborted();
   const snapshot = Object.freeze({ ...input, revision: Object.freeze({ ...input.revision }) });
-  if (Buffer.byteLength(snapshot.text) > 1024 * 1024)
+  if (new TextEncoder().encode(snapshot.text).byteLength > 1024 * 1024)
     throw new TableSizeError('Table preview is limited to 1 MiB.');
   const rows: TableRow[] = [];
   let columns: readonly string[] | undefined;

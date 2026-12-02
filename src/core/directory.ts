@@ -1,9 +1,9 @@
-import type { SquashfsPageRead } from '../sources/squashfsDirectory';
+import type { SquashfsPageRead } from './squashfsPage';
 import type { PhysicalResource } from './resources';
-import { combinedFolder } from './entities';
+import { combinedFolder } from './entities.js';
 import type { SourceRevision } from './sourceRevision';
 export type { SourceRevision } from './sourceRevision';
-import { setImmediate } from 'node:timers/promises';
+import { yieldTask } from './yieldTask.js';
 
 export type EntryKind = 'directory' | 'file' | 'symlink' | 'other';
 export interface DirectoryEntry {
@@ -117,7 +117,7 @@ export async function orderEntries(
   for (let i = 0; i < entries.length; i += 256) {
     signal.throwIfAborted();
     runs.push(entries.slice(i, i + 256).sort(compare));
-    await setImmediate();
+    await yieldTask();
   }
   while (runs.length > 1) {
     const next: DirectoryEntry[][] = [];
@@ -134,7 +134,7 @@ export async function orderEntries(
           merged.push(right[b++]);
         }
         if (merged.length % 256 === 0) {
-          await setImmediate();
+          await yieldTask();
           signal.throwIfAborted();
         }
       }
@@ -233,7 +233,7 @@ export async function recognizableEntries(
   const visible: DirectoryEntry[] = [];
   for (let i = 0; i < entries.length; i++) {
     if (i % 256 === 0) {
-      await setImmediate();
+      await yieldTask();
       signal.throwIfAborted();
     }
     if (isRecognizedBidsEntry(entries[i])) visible.push(entries[i]);

@@ -1,4 +1,4 @@
-import { entryKey, type DirectoryEntry } from './directory';
+import { entryKey, type DirectoryEntry } from './directory.js';
 import type { TreeDescription } from './treeDescriptions';
 
 export type DescriptionLoader = (

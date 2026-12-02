@@ -5,6 +5,8 @@ import {
   groupEchoCollections,
   compareLogicalEntries,
   acquisitionSummary,
+  acquisitionResourceLabel,
+  projectAcquisitionRows,
 } from '../../core/acquisitions';
 import { orderEntries, type DirectoryEntry } from '../../core/directory';
 import type { InheritanceResult } from '../../core/inheritance';
@@ -246,4 +248,25 @@ void test('echo collection boundaries preserve runs, parts, ambiguity, malformed
   assert.ok('image' in rows[0]);
   assert.deepEqual(rows[0].members, []);
   assert.deepEqual(rows[0].echoes![0].members, [extra]);
+});
+
+void test('shared tree projection sorts leaves before acquisitions and skips grouping under incomplete coverage', async () => {
+  const image = file('sub-01_task-rest_bold.nii');
+  const sidecar = file('sub-01_task-rest_bold.json');
+  const metadata = { ...file('dataset_description.json'), metadataVersions: [sidecar] };
+  const rows = await projectAcquisitionRows([image, sidecar, metadata], true, signal());
+  assert.deepEqual(rows, [metadata, { image, members: [sidecar] }]);
+  const incomplete = await projectAcquisitionRows([image, sidecar], false, signal());
+  assert.deepEqual(incomplete, [sidecar, image]);
+});
+
+void test('shared acquisition resource labels reflect file roles', () => {
+  for (const [name, label] of [
+    ['task-test_events.json', 'Event definitions'],
+    ['task-test_bold.json', 'Original JSON'],
+    ['dwi.bval', 'B-values'],
+    ['dwi.bvec', 'B-vectors'],
+    ['task-test_events.tsv', 'Events'],
+  ])
+    assert.equal(acquisitionResourceLabel(file(name)), label);
 });

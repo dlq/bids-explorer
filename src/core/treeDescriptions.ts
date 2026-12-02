@@ -1,8 +1,30 @@
-import { combinedFolder, interpretEntry } from './entities';
-import { describeEntry, isBidsModality, type DirectoryEntry } from './directory';
+import type { InheritanceResult } from './inheritance';
+import { combinedFolder, interpretEntry } from './entities.js';
+import { describeEntry, isBidsModality, type DirectoryEntry } from './directory.js';
 import type { JsonMetadata, RecordedMetadataField } from './metadataTypes';
 import type { TableSnapshot } from './tableTypes';
 import type { SourceRevision } from './sourceRevision';
+
+// Use the same semantic labels as the tree description, with theme-aware built-in icons.
+export const directoryIcons: Readonly<Record<string, string>> = {
+  Dataset: 'database',
+  'ZIP archive': 'file-zip',
+  'Tar archive': 'file-zip',
+  Participant: 'person',
+  'Participant / session (combined)': 'person',
+  Session: 'calendar',
+  Derivatives: 'git-branch',
+  Pipeline: 'settings-gear',
+  Anatomical: 'layers',
+  Functional: 'pulse',
+  Diffusion: 'git-merge',
+  'Field maps': 'symbol-color',
+  Perfusion: 'graph',
+  EEG: 'radio-tower',
+  MEG: 'magnet',
+  'Intracranial EEG': 'circuit-board',
+  PET: 'beaker',
+};
 
 /** Readable content types keep extension-free logical labels distinguishable. */
 export function displayFileType(entry: DirectoryEntry): string | undefined {
@@ -300,4 +322,30 @@ export function tableDescription(
       }),
     ]),
   });
+}
+
+export function taskDescription(result: InheritanceResult): TreeDescription | undefined {
+  if (result.status !== 'resolved') return undefined;
+  const field = result.fields.find((item) => item.key === 'TaskName');
+  if (!field) return undefined;
+  const source = result.sources.find((source) => source.entry.uri === field.value.sourceUri)!;
+  const description = jsonDescription({ ...source.metadata!, fields: [field.value] }, 'TaskName');
+  return (
+    description &&
+    Object.freeze({
+      ...description,
+      relatedSources: Object.freeze(
+        field.history.map((item) => {
+          const snapshot = result.sources.find((source) => source.entry.uri === item.sourceUri)!
+            .metadata!.snapshot;
+          return Object.freeze({
+            sourceUri: item.sourceUri,
+            pointer: item.pointer,
+            revision: snapshot.revision,
+            capturedAt: snapshot.capturedAt,
+          });
+        }),
+      ),
+    })
+  );
 }

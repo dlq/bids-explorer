@@ -1,0 +1,14 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "rootDir": "..",
+    "outDir": "../out/browser/prototype",
+    "types": [],
+    "sourceMap": false
+  },
+  "include": ["web/**/*.ts"],
+  "exclude": []
+}

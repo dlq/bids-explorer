@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Explore <%= @dataset.name %></title>
+    <link rel="stylesheet" href="<%= request.script_name %>/bids-explorer/prototype/web/demo.css">
+    <script type="module" src="<%= request.script_name %>/bids-explorer/prototype/web/cbrain.js"></script>
+  </head>
+  <body>
+    <main>
+      <bids-explorer data-dataset-id="<%= @dataset.id %>" data-dataset-name="<%= @dataset.name %>"
+        data-branch-url="<%= bids_explore_branch_path(@dataset) %>"
+        data-member-url="<%= bids_explore_member_path(@dataset) %>"></bids-explorer>
+    </main>
+  </body>
+</html>

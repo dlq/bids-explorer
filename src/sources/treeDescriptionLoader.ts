@@ -6,6 +6,7 @@ import {
   descriptionPlan,
   jsonDescription,
   tableDescription,
+  taskDescription,
   type DescriptionOptions,
   type TreeDescription,
 } from '../core/treeDescriptions';
@@ -29,29 +30,7 @@ export async function loadTreeDescription(
     throw new Error('Description source identity is inconsistent.');
   if (plan.kind === 'task') {
     const result = await loadInheritedMetadata(entry.datasetUri, entry.uri, signal);
-    if (result.status !== 'resolved') return undefined;
-    const field = result.fields.find((item) => item.key === 'TaskName');
-    if (!field) return undefined;
-    const source = result.sources.find((source) => source.entry.uri === field.value.sourceUri)!;
-    const description = jsonDescription({ ...source.metadata!, fields: [field.value] }, 'TaskName');
-    return (
-      description &&
-      Object.freeze({
-        ...description,
-        relatedSources: Object.freeze(
-          field.history.map((item) => {
-            const snapshot = result.sources.find((source) => source.entry.uri === item.sourceUri)!
-              .metadata!.snapshot;
-            return Object.freeze({
-              sourceUri: item.sourceUri,
-              pointer: item.pointer,
-              revision: snapshot.revision,
-              capturedAt: snapshot.capturedAt,
-            });
-          }),
-        ),
-      })
-    );
+    return taskDescription(result);
   }
   const parts = entry.relativePath ? entry.relativePath.split('/') : [];
   let scope = plan.boundary;

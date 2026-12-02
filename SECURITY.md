@@ -1,6 +1,6 @@
 # Security
 
-BIDS Explorer supports read-only exploration of directories, ZIP archives, supported tarballs and SquashFS images. It bundles NiiVue for NIfTI rendering. The current release is `1.4.0`; the [compatibility matrix](docs/COMPATIBILITY.md) records the tested formats, hosts and recovery cases.
+BIDS Explorer supports read-only exploration of directories, ZIP archives, supported tarballs and SquashFS images. It bundles NiiVue for NIfTI rendering. The manifest identifies the current extension version; the [compatibility matrix](docs/COMPATIBILITY.md) records the tested formats, hosts and recovery cases.
 
 ## Data handling for researchers
 
@@ -11,6 +11,8 @@ Remote access uses the VS Code Remote SSH connection. A remote image must reach 
 Treat unfamiliar studies as untrusted content. VS Code Workspace Trust is required by the extension manifest. A development host can run in Restricted Mode during tests; this does not establish support for installed extensions in untrusted workspaces. Use **Manage Workspace Trust** only for folders you trust.
 
 For help or vulnerability reports, share the error and extension version first. Dataset paths, participant identifiers and metadata can contain sensitive research information. Check screenshots and logs before sharing them. Report ordinary bugs at https://github.com/dlq/bids-explorer/issues. Report suspected vulnerabilities privately at https://github.com/dlq/bids-explorer/security/advisories/new; do not include sensitive dataset content in public issues.
+
+The [cross-target requirements](docs/REQUIREMENTS.md) distinguish extension-host, browser-provider and portal trust boundaries, data retention and artifact licensing. The current Semgrep command scans `src`; it does not cover the experimental web/portal implementation or establish its deployment readiness.
 
 ## Development checks
 

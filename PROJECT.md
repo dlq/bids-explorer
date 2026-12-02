@@ -29,6 +29,10 @@ Keep indexing, merging, summaries and table parsing off the UI path, with bounds
 
 BIDS Explorer owns navigation, metadata, relationships and image streaming; NiiVue supplies rendering. Use documented integration points. Private webview/Preact probes in the benchmark are historical instrumentation, not a production API. Optional plugins, derivative overlays, broader relationships, large-table work and explicit validation remain future directions, with scoped issues linked from PLANS.md.
 
+## Shared development and target boundaries
+
+The extension and web research builds share selected BIDS interpretation, projections and viewer models. They keep separate UI, data-access, deployment and release adapters. Not every module under `src/core` is browser-portable. The [development and operational requirements](docs/REQUIREMENTS.md) define ownership, prerequisites, change-scoped checks, runtime limits and outstanding gates. Web/BrainBrowser/CBRAIN implementation is a separate workstream; shared changes need evidence from both consumers without adding web-only dependencies to the VSIX.
+
 ## Documentation and development
 
 - [PLANS.md](PLANS.md): direction, priorities, release themes and links to GitHub work items.

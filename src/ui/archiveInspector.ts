@@ -1,7 +1,8 @@
 import { withCancellation } from './cancellation';
 import { assertArchivePath } from '../core/archive';
 import * as vscode from 'vscode';
-import { readSquashfsRoot, type SquashfsPageRead } from '../sources/squashfsDirectory';
+import { readSquashfsRoot } from '../sources/squashfsDirectory';
+import type { SquashfsPageRead } from '../core/squashfsPage';
 import { inspectSquashfs } from '../sources/squashfsHeader';
 import { indexTar } from '../sources/tarIndex';
 import { indexZip } from '../sources/zipIndex';

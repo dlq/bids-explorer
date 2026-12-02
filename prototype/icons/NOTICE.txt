@@ -1,0 +1,4 @@
+Visual Studio Code Codicons, Microsoft and contributors.
+Source: https://github.com/microsoft/vscode-codicons/tree/906a02039fe8d29721f3eec1e46406be8c4bee39
+The original SVGs in this directory are distributed under CC BY 4.0; see LICENSE.
+The git-branch glyph uses the upstream repo-forked SVG under its alias.
