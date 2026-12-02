@@ -1,5 +1,12 @@
 import { Niivue, NVImage, MULTIPLANAR_TYPE, SHOW_RENDER } from '@niivue/niivue';
-import { readVoxelSignal, signalTime, type SignalTiming } from './voxelSignal.js';
+import { resolveSignalTiming, type SignalTiming } from './voxelSignal.js';
+import {
+  FramePlayback,
+  VoxelInspection,
+  goToPosition,
+  type NavigationAdapter,
+} from './viewerState.js';
+import { niivueNavigation } from './niivueNavigation.js';
 import { readNiftiStream } from './niftiStream.js';
 import type { CutawaySide, ImageControl, ImageState, LightboxSettings } from './imageViewTypes';
 
@@ -17,6 +24,7 @@ const viewer = new Niivue({
   multiplanarShowRender: SHOW_RENDER.ALWAYS,
 });
 let volume: NVImage | undefined;
+let navigation: NavigationAdapter | undefined;
 let defaultWindow: [number, number] = [0, 1];
 const defaultCorner = ['right', 'anterior', 'superior'] as const;
 const sideDirections: Record<CutawaySide, readonly [number, number, number]> = {
@@ -96,37 +104,51 @@ function publish(inspect = false) {
     renderedPanels: viewer.screenSlices.map((slice) => slice.axCorSag),
   });
 }
-let playbackTimer = 0;
-let nextPlaybackFrame = 0;
-function pausePlayback() {
-  cancelAnimationFrame(playbackTimer);
-  playbackTimer = 0;
-  state.playing = false;
-}
-function selectFrame(frame: number) {
-  state.display.frame = frame;
-  viewer.setFrame4D(volume!.id, frame - 1);
-  updatePosition();
-}
-function advancePlayback() {
-  playbackTimer = requestAnimationFrame((now) => {
-    if (now >= nextPlaybackFrame) {
-      nextPlaybackFrame = now + 1000 / (state.playbackRate ?? 5);
-      selectFrame(state.display.frame + 1);
-      if (state.display.frame === state.loadedFrames) pausePlayback();
-      publish();
-    }
-    if (state.playing) advancePlayback();
-  });
-}
+const inspection = new VoxelInspection(state, publish);
+const playback = new FramePlayback(
+  {
+    get frame() {
+      return state.display.frame;
+    },
+    set frame(value) {
+      state.display.frame = value;
+    },
+    get loadedFrames() {
+      return state.loadedFrames;
+    },
+    get playing() {
+      return state.playing;
+    },
+    set playing(value) {
+      state.playing = value;
+    },
+    get playbackRate() {
+      return state.playbackRate!;
+    },
+    set playbackRate(value) {
+      state.playbackRate = value;
+    },
+  },
+  {
+    now: () => performance.now(),
+    request: (callback) => requestAnimationFrame(callback),
+    cancel: (id) => cancelAnimationFrame(id),
+  },
+  (frame) => {
+    viewer.setFrame4D(volume!.id, frame);
+    updatePosition();
+  },
+  publish,
+);
 const controller = new AbortController();
 controller.signal.addEventListener('abort', () => {
-  pausePlayback();
+  inspection.cancel();
+  playback.pause();
   publish();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
-    pausePlayback();
+    playback.pause();
     publish();
   }
 });
@@ -207,147 +229,25 @@ const spatialUnits = new Map([
 ]);
 
 let metadataTiming: SignalTiming = {};
-let signalKey = '';
-let signalGeneration = 0;
 function currentTiming(): SignalTiming {
-  const total = Math.max(state.loadedFrames, state.previewFrames);
-  if (metadataTiming.starts?.length === total)
-    return { ...metadataTiming, source: 'JSON frame times' };
-  if (metadataTiming.step && Number.isFinite(metadataTiming.step * (total - 1)))
-    return { ...metadataTiming, starts: undefined, source: 'JSON RepetitionTime' };
   const header = volume?.hdr;
-  const scale = new Map([
-    [8, 1],
-    [16, 0.001],
-    [24, 0.000001],
-  ]).get((header?.xyzt_units ?? 0) & 56);
-  const step = (header?.pixDims[4] ?? 0) * (scale ?? 0);
-  return {
-    units: metadataTiming.units,
-    ...(step > 0 && Number.isFinite(step * (total - 1) + (header?.toffset ?? 0) * (scale ?? 0))
-      ? {
-          step,
-          offset: Number.isFinite(header?.toffset) ? header!.toffset * scale! : 0,
-          source: 'NIfTI header',
-        }
-      : {}),
-  };
-}
-function updateSignal(voxel: readonly number[]) {
-  const total = Math.max(state.loadedFrames, state.previewFrames);
-  if (!volume || total < 2) return;
-  const timing = currentTiming();
-  state.signalPosition = timing.source
-    ? signalTime(state.display.frame - 1, timing)
-    : state.display.frame;
-  const key = [voxel.join(','), state.loadedFrames, state.previewFrames, signalGeneration].join(
-    ':',
-  );
-  if (key === signalKey) return;
-  signalKey = key;
-  state.signal = {
-    voxel,
-    total,
-    frames: [],
-    x: [],
-    values: [],
-    axis: '',
-    units: '',
-    pending: true,
-  };
-  const image = volume;
-  void readVoxelSignal(
-    voxel,
-    total,
-    state.loadedFrames || 1,
-    (frame) => image.getValue(voxel[0], voxel[1], voxel[2], frame),
-    timing,
-    () => signalKey !== key || controller.signal.aborted,
-  ).then((signal) => {
-    if (!signal || signalKey !== key) return;
-    state.signal = signal;
-    publish();
+  return resolveSignalTiming(Math.max(state.loadedFrames, state.previewFrames), metadataTiming, {
+    units: header?.xyzt_units ?? 0,
+    step: header?.pixDims[4] ?? 0,
+    offset: header?.toffset ?? 0,
   });
 }
-
 function updatePosition() {
-  if (!volume) return;
-  const voxel = Array.from(viewer.frac2vox(viewer.scene.crosshairPos));
-  const header = volume.hdr;
-  const units = spatialUnits.get((header?.xyzt_units ?? 0) & 7);
-  const matrix = volume.matRAS;
-  const [a, b, c, , d, e, f, , g, h, i] = matrix ?? [];
-  const determinant = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
-  const valid =
-    matrix &&
-    Array.from(matrix).every(Number.isFinite) &&
-    Number.isFinite(determinant) &&
-    determinant !== 0;
-  const hasQform = (header?.qform_code ?? 0) > 0;
-  const hasSform = (header?.sform_code ?? 0) > 0;
-  const physical =
-    units && valid && (hasQform || hasSform) ? Array.from(viewer.vox2mm(voxel, matrix)) : undefined;
-  const transform = !units
-    ? 'Physical coordinates unavailable. Spatial units are missing.'
-    : !hasQform && !hasSform
-      ? 'Physical coordinates unavailable. No qform or sform is recorded.'
-      : !physical?.every(Number.isFinite)
-        ? 'Physical coordinates unavailable. The viewer transform is invalid.'
-        : hasQform && hasSform
-          ? 'Image coordinates use the viewer’s NIfTI affine. Both qform and sform are recorded and may differ.'
-          : 'Image coordinates use the viewer’s NIfTI affine.';
-  state.coordinates = {
-    voxel,
-    physical: physical?.every(Number.isFinite) ? physical : undefined,
-    units,
-    transform,
-  };
-  state.position = `Voxel position X ${voxel[0]}, Y ${voxel[1]}, Z ${voxel[2]}.`;
-  updateSignal(voxel);
-  const intensity = volume.getValue(voxel[0], voxel[1], voxel[2], state.display.frame - 1);
-  state.voxelValue = Number.isFinite(intensity)
-    ? String(Number(intensity.toPrecision(8)))
-    : String(intensity);
-}
-
-function goToPosition(image: NVImage, value: unknown) {
-  if (!value || typeof value !== 'object' || !('space' in value) || !('coordinates' in value))
-    return;
-  const { space, coordinates } = value;
-  if (
-    (space !== 'voxel' && space !== 'physical') ||
-    !Array.isArray(coordinates) ||
-    coordinates.length !== 3 ||
-    !coordinates.every((part: unknown) => typeof part === 'number' && Number.isFinite(part))
-  )
-    return;
-  if (
-    (space === 'physical' && !state.coordinates?.physical) ||
-    (space === 'voxel' && !coordinates.every(Number.isInteger))
-  ) {
-    state.positionError =
-      space === 'physical'
-        ? 'Physical coordinates are unavailable for this image.'
-        : 'Enter whole-number voxel indices.';
-    return;
-  }
-  const voxel =
-    space === 'physical'
-      ? Array.from(image.mm2vox(coordinates as number[]))
-      : (coordinates as number[]);
-  const dimensions = image.dimsRAS;
-  if (
-    !dimensions ||
-    !voxel.every(
-      (index, axis) => Number.isInteger(index) && index >= 0 && index < dimensions[axis + 1],
-    )
-  ) {
-    state.positionError = 'That position is outside the image.';
-    return;
-  }
-  state.positionError = undefined;
-  const current = viewer.frac2vox(viewer.scene.crosshairPos);
-  viewer.moveCrosshairInVox(voxel[0] - current[0], voxel[1] - current[1], voxel[2] - current[2]);
+  if (!navigation || controller.signal.aborted) return;
+  inspection.update(
+    navigation,
+    state.display.frame,
+    Math.max(state.loadedFrames, state.previewFrames),
+    state.loadedFrames || 1,
+    currentTiming(),
+  );
+  const [x, y, z] = state.coordinates!.voxel;
+  state.position = `Voxel position X ${x}, Y ${y}, Z ${z}.`;
 }
 
 function faceCutaway() {
@@ -472,29 +372,22 @@ function applyControl(control: ImageControl) {
           : undefined,
       units: typeof timing.units === 'string' ? timing.units.slice(0, 80) : undefined,
     };
-    signalGeneration++;
+    inspection.cancel();
     updatePosition();
     publish();
     return;
   }
   if (!volume || !state.navigationEnabled) return;
-  if (action === 'pause') pausePlayback();
-  if (action === 'playbackRate' && typeof value === 'number' && [1, 2, 5, 10].includes(value)) {
-    state.playbackRate = value;
-    if (state.playing) {
-      cancelAnimationFrame(playbackTimer);
-      nextPlaybackFrame = performance.now() + 1000 / value;
-      advancePlayback();
-    }
-  }
-  if (action === 'play' && state.loadedFrames > 1 && !controller.signal.aborted && !state.playing) {
-    if (state.display.frame === state.loadedFrames) selectFrame(1);
-    state.playing = true;
-    nextPlaybackFrame = performance.now() + 1000 / (state.playbackRate ?? 5);
-    advancePlayback();
+  if (action === 'play' && controller.signal.aborted) return;
+  if (playback.dispatch(action, value)) {
+    publish();
+    return;
   }
   if (action === 'lightbox' && state.display.layout === 'lightbox') setLightbox(volume, value);
-  if (action === 'position') goToPosition(volume, value);
+  if (action === 'position') {
+    const position = navigation && goToPosition(navigation, value);
+    if (position) state.positionError = position.error;
+  }
   if (action === 'volumeMode' && (value === 'full' || value === 'cutaway')) {
     state.display.volumeMode = value;
     updateCutaway();
@@ -562,16 +455,6 @@ function applyControl(control: ImageControl) {
     viewer.updateGLVolume();
   }
   if (
-    action === 'frame' &&
-    typeof value === 'number' &&
-    Number.isInteger(value) &&
-    value >= 1 &&
-    value <= state.loadedFrames
-  ) {
-    pausePlayback();
-    selectFrame(value);
-  }
-  if (
     action === 'move' &&
     value &&
     typeof value === 'object' &&
@@ -586,7 +469,7 @@ function applyControl(control: ImageControl) {
       value.axis === 'z' ? value.step : 0,
     );
   if (action === 'reset') {
-    pausePlayback();
+    playback.pause();
     state.positionError = undefined;
     state.display.cutawayCorner = defaultCorner;
     applyControl({ action: 'volumeMode', value: 'cutaway' });
@@ -675,7 +558,9 @@ function information(image: NVImage, frames: number) {
 }
 function show(image: NVImage, frames: number, restore = false) {
   const previous = { ...state.display };
+  inspection.cancel();
   volume = image;
+  navigation = niivueNavigation(viewer, image);
   viewer.addVolume(image);
   if (!restore) faceCutaway();
   state.navigationEnabled = true;

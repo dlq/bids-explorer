@@ -1,4 +1,4 @@
-import type { VoxelSignal } from './voxelSignal';
+import type { InspectionState } from './viewerState';
 export type CutawaySide = 'left' | 'right' | 'anterior' | 'posterior' | 'superior' | 'inferior';
 
 export interface LightboxSettings {
@@ -9,30 +9,21 @@ export interface LightboxSettings {
 }
 
 /** Image controls use fixed actions, never executable commands or webview-supplied paths. */
-export interface ImageState {
+export interface ImageState extends InspectionState {
   status: string;
   previewFrames: number;
   loadedFrames: number;
   position: string;
-  coordinates?: {
-    voxel: readonly number[];
-    physical?: readonly number[];
-    units?: string;
-    transform: string;
-  };
   lightbox?: {
     settings: LightboxSettings;
     lastIndex: number;
     count: number;
     error?: string;
   };
-  voxelValue?: string;
   positionError?: string;
   navigationEnabled: boolean;
   playing?: boolean;
   playbackRate?: number;
-  signal?: VoxelSignal;
-  signalPosition?: number;
   information: readonly { label: string; value: string }[];
   display: {
     layout: string;

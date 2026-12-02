@@ -103,4 +103,9 @@ void test('the VSIX contains its declared entry, approved icon and every preview
       files.has('extension/out/browser/webview/' + client.replace(/\.ts$/, '.js')),
       `Missing packaged preview client: ${client}`,
     );
+  for (const module of ['viewerState', 'niivueNavigation', 'voxelSignal'])
+    assert.ok(
+      files.has(`extension/out/browser/webview/${module}.js`),
+      `Missing viewer module: ${module}`,
+    );
 });

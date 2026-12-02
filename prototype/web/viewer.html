@@ -14,9 +14,52 @@
     <div id="scan-canvas"></div>
     <div id="frame-controls" hidden>
       <button type="button" id="play">Play</button>
+      <label
+        >Rate
+        <select id="playback-rate">
+          <option>1</option>
+          <option selected>2</option>
+          <option>5</option>
+          <option>10</option>
+        </select>
+        volumes/s</label
+      >
       <label for="frame">Volume</label>
       <input id="frame" type="range" min="1" value="1" />
       <output id="frame-position" for="frame"></output>
+    </div>
+    <div id="inspection" hidden>
+      <form id="position-form" aria-label="Go to image position">
+        <label
+          >Coordinates
+          <select id="space">
+            <option value="voxel">Voxel</option>
+            <option value="physical">Physical</option>
+          </select></label
+        >
+        <label>X <input name="x" type="number" step="any" required /></label>
+        <label>Y <input name="y" type="number" step="any" required /></label>
+        <label>Z <input name="z" type="number" step="any" required /></label>
+        <button type="submit">Go</button>
+      </form>
+      <div class="voxel-status">
+        <span id="voxel-position"></span><span id="voxel-physical"></span
+        ><span id="voxel-value"></span>
+      </div>
+      <p id="position-error" role="status" hidden></p>
+      <div id="signal" hidden>
+        <p id="signal-label">Voxel signal</p>
+        <svg
+          id="signal-plot"
+          viewBox="0 0 450 70"
+          preserveAspectRatio="none"
+          role="img"
+          aria-labelledby="signal-label"
+        >
+          <path id="signal-path" />
+          <line id="signal-cursor" y1="0" y2="70" />
+        </svg>
+      </div>
     </div>
   </body>
 </html>

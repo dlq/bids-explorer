@@ -6,6 +6,8 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ### Research prototype
 
+- Share viewer navigation and playback with the extension. The web viewers expose voxel and physical coordinates, current voxel values, and a 4D signal trace.
+
 - Show BIDS metadata descriptions and linked raw/derivative participant views in the web explorer, including derivative-only sessions and sessionless pipelines.
 
 - Share dataset browsing and metadata inventory logic across the web prototype and extension. Use the extension’s semantic tree icons and open ordinary anatomical previews with a 64 MiB browser image limit.

@@ -16,7 +16,13 @@ if (brainSource) {
     throw new Error('BrainBrowser bundle does not match the pinned build.');
 }
 
-for (const path of ['prototype/web/', 'src/core/', 'prototype/vendor/'])
+for (const path of [
+  'prototype/web/',
+  'src/core/',
+  'src/webview/',
+  'src/test/',
+  'prototype/vendor/',
+])
   await mkdir(new URL(path, output), { recursive: true });
 
 async function stage(source, destination = source) {
@@ -52,6 +58,9 @@ for (const name of [
   'yieldTask',
 ])
   await stage(`out/browser/prototype/src/core/${name}.js`, `src/core/${name}.js`);
+for (const name of ['voxelSignal', 'viewerState', 'niivueNavigation'])
+  await stage(`out/browser/prototype/src/webview/${name}.js`, `src/webview/${name}.js`);
+await stage('out/browser/prototype/src/test/viewerFixture.js', 'src/test/viewerFixture.js');
 for (const name of ['index.html', 'viewer.html', 'explorer.css', 'viewer.css', 'demo.css'])
   await stage(`prototype/web/${name}`);
 

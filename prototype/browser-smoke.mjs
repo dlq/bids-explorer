@@ -48,6 +48,41 @@ try {
     await viewer.getByText('3 / 8', { exact: true }).waitFor();
     await viewer.getByRole('button', { name: 'Pause', exact: true }).click();
     assert.equal(await viewer.getByRole('button', { name: 'Play', exact: true }).isVisible(), true);
+    const goTo = async (space, point) => {
+      await viewer.locator('#space').selectOption(space);
+      for (const [i, axis] of ['x', 'y', 'z'].entries())
+        await viewer.locator(`input[name="${axis}"]`).fill(String(point[i]));
+      await viewer.getByRole('button', { name: 'Go', exact: true }).click();
+    };
+    await goTo('voxel', [9, 17, 8]);
+    await viewer.getByText('Voxel 9, 17, 8', { exact: true }).waitFor();
+    await viewer.getByText('Physical -14, -7.5, -12 mm', { exact: true }).waitFor();
+    await viewer.getByRole('slider').press('Home');
+    await viewer.getByText('Value 87', { exact: true }).waitFor();
+    await viewer.locator('#signal').waitFor();
+    const trace = (await viewer.locator('#signal-path').getAttribute('d')).split(' ');
+    assert.equal(trace.filter((part) => /^[ML]/.test(part)).length, 8);
+    assert.equal(trace.at(0), 'M5');
+    assert.equal(trace.at(-1), '5');
+    assert.equal(await viewer.locator('#signal-cursor').getAttribute('x1'), '5');
+    await viewer.getByRole('slider').press('End');
+    await viewer.getByText('Value 115', { exact: true }).waitFor();
+    assert.equal(await viewer.locator('#signal-cursor').getAttribute('x1'), '445');
+    await goTo('physical', [-12, -5, -9]);
+    await viewer.getByText('Voxel 10, 18, 9', { exact: true }).waitFor();
+    await viewer.getByText('Value 121', { exact: true }).waitFor();
+    await goTo('voxel', [32, 0, 0]);
+    await viewer.getByText('That position is outside the image.', { exact: true }).waitFor();
+    await goTo('voxel', [9, 17, 8]);
+    if (backend === 'BrainBrowser') {
+      const canvas = viewer.locator('canvas').first();
+      const bounds = await canvas.boundingBox();
+      await canvas.click({ position: { x: bounds.width * 0.58, y: bounds.height * 0.55 } });
+      await viewer.getByText('Voxel 9, 17, 8', { exact: true }).waitFor({ state: 'hidden' });
+      await goTo('voxel', [9, 17, 8]);
+      await viewer.getByText('Voxel 9, 17, 8', { exact: true }).waitFor();
+    }
+    await viewer.locator('#signal').waitFor();
     if (screenshots) await page.screenshot({ path: resolve(screenshots, `${backend}.png`) });
   }
 

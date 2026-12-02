@@ -58,7 +58,7 @@ The synthetic demo includes an in-tree pipeline and a separately linked pipeline
 
 For a CBRAIN adapter, use the selected `BidsDataset` Userfile as the dataset scope. Implement listing and selected-member reads behind portal-authorized endpoints. The server should check every request against the user's access to the dataset and resolve resource IDs and revisions inside that collection. A CBRAIN host can assign a new provider when the selected dataset changes. The demo uses an in-memory provider and has no portal-specific endpoint dependencies.
 
-The prototype opens bounded, complete-buffer 3D and 4D scalar NIfTI-1 images, including gzip, with a 64 MiB limit on both encoded and decoded bytes. It provides slice navigation, frame stepping and playback at two volumes per second. Portal staging, archive access, progressive viewing and surface rendering remain outside this prototype.
+The prototype opens bounded, complete-buffer 3D and 4D scalar NIfTI-1 images, including gzip, with a 64 MiB limit on both encoded and decoded bytes. It provides slice navigation, voxel and physical position entry where the image records an affine and spatial units, frame stepping, playback at 1, 2, 5 or 10 volumes per second, and a bounded voxel signal trace. The web trace uses recorded NIfTI header time units when present. Portal staging, archive access, progressive viewing and surface rendering remain outside this prototype.
 
 ## Sharing implementation with the extension
 
@@ -66,7 +66,7 @@ Keep BIDS interpretation and dataset projections in `src/core`. The desktop and 
 
 The web provider adapts to `DatasetBrowser` for lazy branch loading, cancellation, coverage and refresh. Both hosts use the same ancestry walk for metadata inventories. The extension keeps its archive and filesystem revision checks. A web provider supplies revision-qualified members and must return the exact revision on read.
 
-Keep filesystem and archive IO in the extension host and behind authorized provider endpoints where needed in the web app. Share viewer commands and state, then use NiiVue and BrainBrowser adapters on top of the host’s byte transport. The VS Code sidebar can continue to use native Tree Items and the portal can mount the Custom Element.
+Keep filesystem and archive IO in the extension host and behind authorized provider endpoints where needed in the web app. Both targets use the same viewer commands and models for playback, coordinates, and voxel-signal sampling. NiiVue navigation is shared across targets. The web BrainBrowser adapter maps its header axis order to X/Y/Z. The shared asymmetric 8-frame test fixture exercises known coordinates and values through the VS Code and browser adapters. The VS Code sidebar can continue to use native Tree Items and the portal can mount the Custom Element.
 
 ## Build targets
 
