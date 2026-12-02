@@ -14,7 +14,7 @@ For planned work, keep direction and release themes in [PLANS.md](PLANS.md), and
 
 Read [PROJECT.md](PROJECT.md), [RESEARCH.md](RESEARCH.md) and [PLANS.md](PLANS.md) before implementing features. Follow [development setup](docs/DEVELOPMENT.md), [TESTING.md](TESTING.md) and [SECURITY.md](SECURITY.md). Use the Node version in `.nvmrc` and install locked dependencies with `npm ci`.
 
-Run `npm run check`, `npm run test:integration` and `npm run security` for code changes. Add meaningful regression tests and preserve the per-file coverage gate. Use `npm run format` and `npm run lint:fix` for formatting and lint fixes. Keep SSH/private-data tests opt-in and keep datasets, credentials and caches outside the repository.
+Use the [cross-target requirements](docs/REQUIREMENTS.md#verification-by-change-scope) to select checks. Extension code changes require `npm run check`, `npm run test:integration` and `npm run security`; shared behavior changes also require the affected web tests. Add meaningful regression tests and preserve the per-file coverage gate. Use `npm run format` and `npm run lint:fix` for formatting and lint fixes. Keep SSH/private-data tests opt-in and keep datasets, credentials and caches outside the repository.
 
 Open a pull request using the repository template, with the problem, resulting behavior and verification performed. Record notable user-visible changes under Unreleased in [CHANGELOG.md](CHANGELOG.md). Do not bump versions or move release tags for routine changes. Preserve imported benchmark evidence verbatim.
 

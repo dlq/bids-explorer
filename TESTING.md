@@ -2,6 +2,8 @@
 
 Tests accompany feature work and bug fixes. A passing coverage percentage alone does not establish correctness. Assert observable outcomes and invariants, including errors, cancellation and incomplete results; do not just reproduce implementation steps in assertions.
 
+Use the [cross-target verification matrix](docs/REQUIREMENTS.md#verification-by-change-scope) for extension/shared/web/portal changes. Shared semantic tests complement target integration checks; passing extension CI does not establish browser or portal coverage.
+
 ## Commands and coverage
 
 - `npm test`: fast core tests, without coverage collection.
