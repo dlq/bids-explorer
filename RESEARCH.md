@@ -12,6 +12,8 @@ The implementation now embeds the stable NiiVue library for progressive NIfTI vi
 
 Historical sections retain the options, future-tense notes and test scope recorded at each stage. They are not the current backlog: use PLANS.md and its GitHub issues for that. The current viewer embeds NiiVue 0.69.0; the older external-editor and release-candidate probes below remain comparison evidence.
 
+Version 1.6.0 adds recorded field-map navigation and VFA/IRT1/MTR collection grouping. The [release record](docs/MILESTONE_1.6.0.md) captures packaged local/Remote SSH and usability acceptance; the dated design observations below retain their original scope.
+
 ## Embeddable web explorer and BrainBrowser — November 26, 2026
 
 The requested side investigation is a browser-hosted, embeddable BIDS explorer that uses BrainBrowser as fully as practical and tests whether it can reproduce the current NiiVue workflows. It may motivate modernization or upgrades to BrainBrowser itself. This is an investigation brief, not a working prototype, a viewer migration decision or a scheduled extension release. [Roadmap scope](PLANS.md#parallel-research-track-embeddable-web-explorer-and-brainbrowser)

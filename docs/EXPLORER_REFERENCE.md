@@ -1,6 +1,6 @@
 # Explorer reference
 
-See [the five-minute walkthrough](QUICKSTART.md) for everyday browsing. This reference covers advanced settings, preview limits and source behavior for the published 1.5.0 extension. Sections marked **development build** describe unreleased work on this branch.
+See [the five-minute walkthrough](QUICKSTART.md) for everyday browsing. This reference covers advanced settings, preview limits and source behavior for the 1.6.0 extension.
 
 ## Logical file labels
 
@@ -24,7 +24,7 @@ Metadata and other file entries precede subtrees at every logical level, includi
 
 Participant expansion performs bounded discovery of matched derivative pipelines and one shallow listing per matched participant. It does not read acquisition files or recursively index sessions. The result is cached for the window until refresh or link changes. Cancellation and partial listings remain visible; derivative sources beyond an uninspected page are not assumed absent. The dataset-level derivative tree retains its ordinary source/paging navigation.
 
-### Flip-angle, inversion and MT collections (development build)
+### Flip-angle, inversion and MT collections
 
 The Anatomical branch recognizes **Variable flip angle** (`VFA`), **Inversion recovery T1** (`IRT1`) and **Magnetization transfer ratio** (`MTR`) scans. Two or more otherwise matching sibling images can form an expandable collection:
 
@@ -36,7 +36,7 @@ Shared JSON is shown when present. Expand a variant for **Image**, **Acquisition
 
 Different echoes, magnitude/phase parts, runs, tasks, acquisitions, spaces, sessions and pipelines remain separate. Duplicate or conflicting image variants stay individually accessible, and incomplete listings stay flat. Missing sidecars do not hide an image. Grouping does not establish that a mapping protocol is complete or usable, or change the metadata inspector's existing ambiguity rules. MTS, MPM, MP2RAGE and other multi-axis collection groupings are not included in this first slice.
 
-## Recorded field-map links (development build)
+## Recorded field-map links
 
 Right-click a NIfTI acquisition or its **Image** child and choose **Show Field-map Links**. The first list shows the recorded `IntendedFor`, `B0FieldIdentifier` and `B0FieldSource` references, their metadata sources and whether the check is complete. Select a relationship, then choose the exact scan source to open it with your configured image viewer. Several images can legitimately share a B0 group; duplicate logical paths retain separate source choices.
 

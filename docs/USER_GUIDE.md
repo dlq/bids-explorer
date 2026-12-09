@@ -13,6 +13,10 @@ Browse a neuroimaging study by participant, session and modality in VS Code. Ope
 
 Matching multi-echo images share an acquisition branch with ordered **Echo** children. **Run**, **Acquisition**, **Phase encoding** and other readable labels preserve the distinctions between scans. Expand an echo for its image and metadata; original filenames remain in source details.
 
+Anatomical scans can also form **Variable flip angle**, **Inversion recovery T1** and **Magnetization transfer ratio** groups. Expand a group for its variants, then open an image or **Acquisition metadata**. Flip/inversion indices identify variants; use metadata for recorded angles or inversion times.
+
+To follow a recorded field-map relationship, right-click a NIfTI acquisition and choose **Show Field-map Links**. Choose a relationship, then the exact scan source to open. Missing or unchecked links are explained; no correction or validation runs. See [relationships and collection limits](EXPLORER_REFERENCE.md#recorded-field-map-links).
+
 Images open in four quadrants: axial, coronal, sagittal and a 3D cutaway view facing the removed corner. For image information and viewing controls, choose **Image controls** in the built-in viewer. The native **Imaging** view follows your selected image, with scan parameters above viewing controls. It shows TE in milliseconds, keeps voxel-position buttons under **Position and voxel value**, and offers **Volume** navigation for 4D images. To put it on the right, right-click the **Imaging** activity icon and choose **Move To → Secondary Side Bar**. VS Code remembers the placement.
 
 Choose **Lightbox** to compare slices, **Crosshair cutaway** to inspect inside the 3D volume, or **Save screenshot** to export the displayed view as a PNG. For coordinate entry, slice orientation and step-by-step instructions, see [Inspect images and diffusion gradients](EVERYDAY_WORKFLOWS.md#inspect-images-and-diffusion-gradients).

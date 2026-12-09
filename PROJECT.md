@@ -11,6 +11,7 @@ The BIDS sidebar section is a logical study view. Administrative and unfamiliar 
 ## Implemented core
 
 - Read-only local and Remote SSH browsing of directories, supported ZIP and POSIX ustar/gzip tarballs, and SquashFS 4.0 uncompressed/gzip blocks. Format limits are explicit.
+- Recorded IntendedFor/B0 field-map navigation with exact source choices and revision checks; VFA/IRT1/MTR acquisition collections with shared and variant metadata.
 - Logical participant/session/modality and derivative navigation, declared archive/shard overlays, saved ZIP/tar placements, original source choices and cross-source selected-file metadata inspection.
 - Bounded JSON, table, gradient and CHANGES previews; source-backed tree descriptions and acquisition metadata. Preview capabilities differ by file family and source; see the reference.
 - Participant availability filtering/paging, explicitly linked raw/derivative datasets and persistent SquashFS availability snapshots. ZIP/tar inventories persist; ordinary directory listings and description snapshots remain in memory.

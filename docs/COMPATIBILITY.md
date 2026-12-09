@@ -1,6 +1,6 @@
 # Compatibility and stabilization evidence
 
-The current scope below describes the published 1.5.0 extension. Later sections retain dated test environments and results; old test counts and tooling findings are not current totals. Unreleased features are marked separately in the [Explorer reference](EXPLORER_REFERENCE.md).
+The current scope below describes the 1.6.0 extension. Later sections retain dated test environments and results; old test counts and tooling findings are not current totals. See the [Explorer reference](EXPLORER_REFERENCE.md) for feature and format limits.
 
 ## Current supported scope
 
@@ -163,3 +163,7 @@ The local release package is 2,276,716 bytes, SHA-256 `5d8ff3d5285b895b2a0e22b19
 The fresh CodeQL scan raised three findings in synthetic unit-test readbacks/mutation; each was reviewed and dismissed as used in tests with individual evidence. No production exclusions were added. [Review record](CODEQL_REVIEW.md#150-edf-test-fixture-review)
 
 The Marketplace workflow runs minimum/current integration, quality, security and CodeQL checks on the release source before publishing its exact tested artifact. ZIP metadata can make that hosted artifact's checksum differ from the local package; the final distributed VSIX and its `SHA256SUMS` are attached to the [1.5.0 GitHub release](https://github.com/dlq/bids-explorer/releases/tag/v1.5.0). The [candidate report](evidence/edf-1.5.0/REPORT.md) records the opt-in test limits and the bounded persistence findings.
+
+## 1.6.0 relationships and acquisition collections
+
+The [1.6.0 verification record](MILESTONE_1.6.0.md) records the clean-snapshot checks, installed VSIX upgrade and 78 passing native tests on each of VS Code 1.96.0 and 1.150.0, plus 52 packaged-runtime Remote SSH cases on Rorqual. It distinguishes the tested candidate from the final documentation/package rebuild. Keyboard, light/dark/high-contrast and user-assisted VoiceOver checks passed. Supported collection families are VFA, IRT1 and MTR; wider multi-axis grouping is deferred. These synthetic checks do not establish large-study performance or a new client-persistence audit.

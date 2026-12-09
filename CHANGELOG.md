@@ -4,6 +4,21 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ## Unreleased
 
+### Research prototype
+
+- Add a CBRAIN Explore viewer with same-origin authenticated browsing of staged BIDS collections and bounded, revision-checked member reads.
+
+- Share viewer navigation and playback with the extension. The web viewers expose voxel and physical coordinates, current voxel values, and a 4D signal trace.
+
+- Show BIDS metadata descriptions and linked raw/derivative participant views in the web explorer, including derivative-only sessions and sessionless pipelines.
+
+- Share dataset browsing and metadata inventory logic across the web prototype and extension. Use the extension’s semantic tree icons and open ordinary anatomical previews with a 64 MiB browser image limit.
+
+- Browse a synthetic BIDS study in an embeddable web component, inspect inherited metadata and provenance, and open scans in BrainBrowser or NiiVue.
+- Open a local BIDS folder in the web prototype and browse with the VS Code explorer’s readable labels, file details, ordering and acquisition groups. Inspect associated files and bounded tables, and play 4D scans.
+
+## [1.6.0] - 2026-12-09
+
 ### Added
 
 - Group VFA flip-angle indices, IRT1 inversion indices and MTR off/on states into readable acquisition collections. Shared JSON appears before ordered variants, each with its own image and metadata; incomplete listings and ambiguous image variants remain ungrouped.
@@ -23,18 +38,10 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 - Enforce shared, host, UI and component import boundaries during the standard check. Use one shared-module manifest for checking and browser staging.
 - Strengthen TypeScript return/override/fallthrough checks and prototype type-aware linting. Include the streaming NIfTI decoder and shared viewer models in the per-file coverage gate.
 
-### Research prototype
+### Limits
 
-- Add a CBRAIN Explore viewer with same-origin authenticated browsing of staged BIDS collections and bounded, revision-checked member reads.
-
-- Share viewer navigation and playback with the extension. The web viewers expose voxel and physical coordinates, current voxel values, and a 4D signal trace.
-
-- Show BIDS metadata descriptions and linked raw/derivative participant views in the web explorer, including derivative-only sessions and sessionless pipelines.
-
-- Share dataset browsing and metadata inventory logic across the web prototype and extension. Use the extension’s semantic tree icons and open ordinary anatomical previews with a 64 MiB browser image limit.
-
-- Browse a synthetic BIDS study in an embeddable web component, inspect inherited metadata and provenance, and open scans in BrainBrowser or NiiVue.
-- Open a local BIDS folder in the web prototype and browse with the VS Code explorer’s readable labels, file details, ordering and acquisition groups. Inspect associated files and bounded tables, and play 4D scans.
+- Collection grouping covers VFA flip indices, IRT1 inversion indices with separate magnitude/phase parts, and MTR off/on states. Multi-axis MTS/MPM/MP2RAGE grouping remains deferred.
+- Field-map navigation follows recorded relationships within the checked dataset and participant scope. Named external datasets are not followed automatically; links do not establish image alignment or suitability for correction.
 
 ## [1.5.0] - 2026-11-26
 

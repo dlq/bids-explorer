@@ -1,6 +1,6 @@
 # Find the right guide
 
-The user guides describe the published **VS Code extension, currently 1.5.0**. The Explorer reference marks unreleased branch features as **development build**. The web component is a separate experimental source build with its own capabilities and limits.
+The user guides describe the published **VS Code extension, currently 1.6.0**. The web component is a separate experimental source build with its own capabilities and limits.
 
 | Your task                                  | Start here                                                                                                 |
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |

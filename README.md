@@ -12,12 +12,14 @@ _Functional MRI example from the public [OpenNeuro ds007661 dataset](https://ope
 
 ## What you can do
 
-- **Navigate a study:** browse participants, sessions, anatomical and functional scans, diffusion data and processing outputs. Multi-echo acquisitions keep their echoes together.
+- **Navigate a study:** browse participants, sessions, anatomical and functional scans, diffusion data and processing outputs. Multi-echo, variable-flip-angle, inversion and MT acquisitions keep their variants together.
 - **View images:** open NIfTI images in the built-in viewer. Read voxel values, compare slices in Lightbox, inspect the volume with a 3D cutaway, play through 4D volumes, plot the signal at the crosshair, and save the current view as a PNG.
 - **Inspect EEG recordings:** view ordinary EDF and continuous EDF+ waveforms, select channels, adjust a shared amplitude scale and follow events from the recording’s BIDS tables. [EEG walkthrough](docs/USER_GUIDE.md#inspect-an-eeg-recording).
 - **Understand metadata:** inspect TR, TE and other recorded parameters, see inherited JSON values and trace them to their original files. Preview participant tables, event timing and diffusion gradients.
 - **Find usable coverage:** filter participant availability by raw sessions and processing outputs, including explicitly linked derivative datasets.
 - **Browse data where it lives:** use local folders or VS Code Remote SSH, including ZIP, supported tarballs and SquashFS collections. Selected archive images are prepared in a cache without unpacking the entire study.
+
+**New in 1.6.0:** follow recorded field-map relationships with **Show Field-map Links**, choosing the exact scan source when several match. Anatomical collections organize VFA flip indices, IRT1 inversion indices and MTR off/on states. [Scope and instructions](docs/EXPLORER_REFERENCE.md#recorded-field-map-links).
 
 ## Install and try it
 

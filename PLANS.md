@@ -29,11 +29,10 @@ Update this plan when direction or release scope changes. Update the issue while
 
 ## Release direction and priorities
 
-1.5.0 is the current extension release. The shared component work is integrated into main and its initial extension review is recorded below. 1.6.0 remains the next tentative feature target. The sequence from 1.6.0 onward is provisional and has no calendar dates. Research targets mark when to make a decision. An implementation release depends on the result of that work.
+1.6.0 is the current extension release. It adds recorded field-map navigation and VFA/IRT1/MTR collections; see the [release record](docs/MILESTONE_1.6.0.md). Shared component work remains on its independent track. 1.7.0 is the next tentative feature target. The sequence from 1.7.0 onward is provisional and has no calendar dates. Research targets mark when to make a decision. An implementation release depends on the result of that work.
 
 | Release     | Outcome                                             | Associated work                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1.6.0`     | Follow scan relationships in the study tree.        | Add [field-map target navigation (#14)](https://github.com/dlq/bids-explorer/issues/14) and [additional acquisition groupings (#22)](https://github.com/dlq/bids-explorer/issues/22). Share relationship/grouping rules, with source-qualified native navigation. These features are implemented on this extension branch; release checks remain. See the checkpoint below.           |
 | `1.7.0`     | Find acquisitions across participants and sessions. | Add BIDS entity and effective metadata filters, paged results and navigation to matching scans. Share query semantics and coverage rules; keep host indexes and provider IO separate. Add source-aware selection/inventory export once coverage is explicit. Evaluate [bounded scan summaries (#25)](https://github.com/dlq/bids-explorer/issues/25) against the same metadata needs. |
 | `1.8.0`     | Compare acquisition parameters.                     | Build on scan search to compare recorded parameters across selected scans, with explicit grouping/tolerances, missing values and source evidence. Share the comparison model across consumers. Large event tables, existing QC reports and confound plots are separate follow-ups, not required release scope.                                                                        |
 | `1.9.0`     | Review whole-study consistency.                     | Combine Availability coverage, field-map links and acquisition comparisons for a selected cohort and explicit expectations. Depends on these study models, not on web deployment, QC-report viewing or additional renderers.                                                                                                                                                          |
@@ -62,12 +61,12 @@ The extension and web component follow independent release tracks. The [developm
 
 **Status — December 9, 2026:** the [baseline review](docs/SHARED_CODE_REVIEW_1.6.0.md) records integrated main `aa41e3a` against published 1.5.0. Shared projections, metadata inventories and viewer models are integrated; static import/type and VSIX boundaries are checked. Existing multi-echo grouping and timing summaries are not new #22/#25 features.
 
-On this extension branch, two features are implemented but **unreleased**:
+Version 1.6.0 ships two shared-model features with native extension navigation:
 
 - **Field-map navigation (#14):** recorded IntendedFor/B0 links, bounded host inventories, physical source choices and revision rechecks. The [synthetic Rorqual check](docs/evidence/fieldmap-remote/REPORT.md) passed 16 packaged-runtime cases. See [resolver scope](RESEARCH.md#recorded-field-map-relationships-resolver-scope--december-9-2026).
 - **Additional collections (#22):** VFA flip indices, IRT1 inversion indices with parts separate, and MTR off/on states. The local demo was accepted and the [Rorqual collection check](docs/evidence/collections-remote/REPORT.md) passed 25 tree/metadata/image cases. Multi-axis MTS/MPM/MP2RAGE grouping remains deferred. See [collection scope](RESEARCH.md#first-additional-acquisition-collections--december-9-2026).
 
-Retain fresh installed-package minimum/current VS Code, usability and authorized SSH checks for release closeout. Development checks do not establish release acceptance. Shared contract changes need both consumers' evidence; keep host IO, VS Code and portal responsibilities in their adapters. Independent web deployment and a separately published shared package are not extension release prerequisites.
+The [1.6.0 release record](docs/MILESTONE_1.6.0.md) records the installed-package minimum/current VS Code, usability and authorized SSH checks. Shared contract changes need both consumers' evidence; keep host IO, VS Code and portal responsibilities in their adapters. Independent web deployment and a separately published shared package are not extension release prerequisites.
 
 ### How the release themes benefit both targets
 
@@ -84,7 +83,7 @@ A shared model does not require identical UI, cache policy, loading limit or fea
 
 The [modularization plan](docs/MODULARIZATION.md) defines the proposed module responsibilities, source/result contracts, directory direction, verification and issue briefs. Share BIDS meaning and useful viewer behavior; retain native/browser presentation, data access, authorization and persistence in their adapters. Reducing duplicate behavior matters more than maximizing a shared-code percentage.
 
-- **Finish 1.6.0 without a structural rewrite.** Integrate the tested shared features and retain independent artifact/release checks. Broad file moves or a separately published package are not prerequisites.
+- **Build on 1.6.0 without a structural rewrite.** Retain independent artifact/release checks. Broad file moves or a separately published package are not prerequisites.
 - **Next common/component work:** scope component field-map navigation using the existing resolver; explicit import/export and hosted common/provider test gates; and the smallest source identity/capability/coverage/revision contracts needed by both consumers. Coordinate these through main before relocating proven shared modules.
 - **1.7.0–1.9.0:** build search/export, comparison and study-review semantics once, with host-specific indexes and interfaces. Investigate shared progressive decoding in parallel, with browser memory/persistence evidence before changing its loading contract. EEG/surface/preview sharing and an independent package remain conditional on demonstrated consumers.
 
@@ -223,7 +222,7 @@ Preserve browsing and useful completed work as sources grow, use unsupported com
 
 ## Viewer capabilities
 
-Versions 1.3.0 and 1.4.0 shipped coordinate entry, voxel values, orientation controls, Lightbox, PNG export, Crosshair cutaway, 4D playback and the voxel signal plot. Current behavior and limits belong in the [Imaging reference](docs/EXPLORER_REFERENCE.md#native-imaging-view). Version 1.5.0 adds bounded EDF/continuous EDF+ EEG inspection. The next tentative feature target is field-map navigation and acquisition groupings in 1.6.0.
+Versions 1.3.0 and 1.4.0 shipped coordinate entry, voxel values, orientation controls, Lightbox, PNG export, Crosshair cutaway, 4D playback and the voxel signal plot. Current behavior and limits belong in the [Imaging reference](docs/EXPLORER_REFERENCE.md#native-imaging-view). Version 1.5.0 adds bounded EDF/continuous EDF+ EEG inspection. Version 1.6.0 adds recorded field-map navigation and VFA/IRT1/MTR collections. The next tentative target is acquisition search in 1.7.0.
 
 Use documented APIs in the packaged NiiVue version. Evaluate selected plugins and derivative overlays as separate investigations, with practitioner workflows, spatial relationships and resource measurements informing any implementation target.
 
@@ -285,3 +284,7 @@ Historical implementation detail is kept out of the active backlog. Releases 1.1
 ### 1.5.0 recording verification
 
 The [candidate and usability record](docs/evidence/edf-1.5.0/REPORT.md) includes physiological EEG, keyboard and dark/light/high-contrast checks, minimum/current installed-VSIX tests and 14 Remote SSH cases. A theme-redraw fix is included. The user confirmed the realistic waveform presentation looked good and VoiceOver announced everything clearly on November 26, 2026. The [synthetic Remote SSH audit](docs/evidence/edf-remote/REPORT.md) and bounded final-candidate marker scan document the checked persistence scope; they do not guarantee retention behavior for every client or mechanism. Further EEG/MEG formats, EDF+ annotation decoding and efficient late archive windows remain separate work under recording preview design (#24).
+
+### 1.6.0 relationship and collection verification
+
+The [release record](docs/MILESTONE_1.6.0.md) includes minimum/current installed-VSIX tests, 52 synthetic Remote SSH cases, keyboard/theme checks and user-confirmed VoiceOver announcements. Multi-axis collections and broader inferred/external relationships remain separate follow-ups.

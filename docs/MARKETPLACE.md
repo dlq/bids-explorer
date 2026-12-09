@@ -8,6 +8,8 @@ BIDS Explorer is a read-only study browser for datasets organized using the Brai
 
 _Public functional MRI example from [OpenNeuro ds007661](https://openneuro.org/datasets/ds007661). The BIDS tree is on the left. Imaging on the right includes playback and the signal across all 210 volumes at the crosshair; the orange marker follows the selected volume._
 
+**New in 1.6.0:** follow recorded field-map relationships with **Show Field-map Links**, choosing the exact scan source when several match. Anatomical collections organize VFA flip indices, IRT1 inversion indices and MTR off/on states. [Scope and instructions](https://github.com/dlq/bids-explorer/blob/main/docs/EXPLORER_REFERENCE.md#recorded-field-map-links).
+
 ## Install and try it
 
 **[Five-minute Quickstart](https://github.com/dlq/bids-explorer/blob/main/docs/QUICKSTART.md)** · Open a T1-weighted MRI from a 13 MB public sample, explore the Imaging controls and find the original file. No terminal commands needed. For a study on a server, follow the [Remote SSH walkthrough](https://github.com/dlq/bids-explorer/blob/main/docs/REMOTE_SSH.md).
