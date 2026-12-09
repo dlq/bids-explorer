@@ -19,10 +19,10 @@ Documentation, internal refactoring and tooling improvements normally wait for t
 
 ## Release names and artifacts
 
-- Manifest version: `1.5.0`.
-- Release tag: `v1.5.0`. Later release tags still require explicit authorization.
-- VSIX: `bids-explorer-1.5.0.vsix`, produced under `dist/` by `npm run package` using the manifest version.
-- Changelog heading: `## [1.5.0] - YYYY-MM-DD`, using the actual release date, followed by Added/Changed/Fixed/Security sections as appropriate.
+- Manifest version: `1.6.0` for the unreleased candidate; published release: `1.5.0`.
+- Published release tag: `v1.5.0`. A future `v1.6.0` tag requires release authorization.
+- Candidate VSIX: `bids-explorer-1.6.0.vsix`, produced under `dist/` by `npm run package` using the manifest version.
+- Candidate changes remain under Unreleased. Add `## [1.6.0] - YYYY-MM-DD` only for the actual release, using its release date.
 
 Local development builds can retain the current manifest version while containing unreleased changes. Use their commit SHA to distinguish them; they are not immutable releases. Release artifacts must come from the tagged commit after checks pass. Do not overwrite a published version or reuse a release tag; ship a new patch instead.
 

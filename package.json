@@ -2,7 +2,7 @@
   "name": "bids-explorer",
   "displayName": "BIDS Explorer",
   "description": "Explore BIDS studies, NIfTI images and EDF EEG recordings locally or over SSH.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "publisher": "MCIN-dlq",
   "icon": "media/icon.png",
   "private": true,
