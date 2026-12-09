@@ -221,7 +221,7 @@ export function isRecognizedBidsEntry(entry: DirectoryEntry): boolean {
 }
 
 function bidsFileName(name: string): boolean {
-  return /^(?:[a-z][a-z0-9]*-[a-zA-Z0-9+]+_)*(?:T1w|T2w|T2starw|FLAIR|FLASH|PDw|PDT2|inplaneT1|inplaneT2|angio|dwi|bold|sbref|epi|phasediff|phase[12]|magnitude[12]?|fieldmap|mask|dseg|probseg|asl|m0scan|aslcontext|events|channels|electrodes|coordsystem|sessions|scans|physio|stim|eeg|meg|ieeg|pet)\.(?:nii(?:\.gz)?|json|tsv(?:\.gz)?|bval|bvec|edf|bdf|vhdr|vmrk|eeg|set|fdt|fif|snirf|gii|h5)$/.test(
+  return /^(?:[a-z][a-z0-9]*-[a-zA-Z0-9+]+_)*(?:VFA|IRT1|MTR|T1w|T2w|T2starw|FLAIR|FLASH|PDw|PDT2|inplaneT1|inplaneT2|angio|dwi|bold|sbref|epi|phasediff|phase[12]|magnitude[12]?|fieldmap|mask|dseg|probseg|asl|m0scan|aslcontext|events|channels|electrodes|coordsystem|sessions|scans|physio|stim|eeg|meg|ieeg|pet)\.(?:nii(?:\.gz)?|json|tsv(?:\.gz)?|bval|bvec|edf|bdf|vhdr|vmrk|eeg|set|fdt|fif|snirf|gii|h5)$/.test(
     name,
   );
 }

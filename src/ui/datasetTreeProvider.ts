@@ -1,4 +1,5 @@
 import {
+  acquisitionCollection,
   acquisitionResourceLabel,
   projectAcquisitionRows,
   compareLogicalEntries,
@@ -207,8 +208,8 @@ export class DatasetTreeProvider
       (element.derivativeOnly
         ? 'derivative-session:' + entryKey(element.participantParent!.entry) + ':'
         : '') +
-      (element.acquisition?.echoes
-        ? 'echo-collection:'
+      (element.acquisition && acquisitionCollection(element.acquisition)
+        ? 'acquisition-collection:'
         : element.acquisition
           ? 'acquisition:'
           : element.acquisitionParent
@@ -335,23 +336,26 @@ export class DatasetTreeProvider
       item.description = item.description.replace(tableType, 'Table');
     if (isDirectory && item.label === item.description) item.description = undefined;
     if (element.derivativeOnly) item.description = 'Session · derivative sources';
-    if (element.acquisition?.echoes) {
+    const collection = element.acquisition && acquisitionCollection(element.acquisition);
+    if (collection) {
       item.command = undefined;
       item.resourceUri = undefined;
-      item.contextValue = 'echoCollection';
-      item.description = [
-        displayFileDetails(entry, ['echo']),
-        `${element.acquisition.echoes.length} echoes`,
-      ]
+      item.contextValue = collection.entity === 'echo' ? 'echoCollection' : 'acquisitionCollection';
+      item.description = [displayFileDetails(entry, [collection.entity]), collection.description]
         .filter(Boolean)
         .join(' · ');
       item.iconPath = new vscode.ThemeIcon('folder');
       item.tooltip = new vscode.MarkdownString('', false);
       item.tooltip.appendText(
-        'Multi-echo acquisition. Shared resources apply to the collection; expand each echo for its own image and metadata.',
+        'Acquisition collection. Shared resources are shown first; expand each variant for its own image and metadata. Indices are labels, not measured angles or times. Grouping does not establish protocol completeness.',
       );
-      for (const echo of element.acquisition.echoes)
-        item.tooltip.appendText('\n\n' + echo.image.name + '\n' + echo.image.uri);
+      for (const echo of collection.variants)
+        item.tooltip.appendText(
+          '\n\n' +
+            echo.image.name +
+            '\n' +
+            (echo.image.archive ? entryArchiveUri(echo.image) : echo.image.uri),
+        );
     } else if (element.acquisition) {
       item.contextValue = isNifti && entry.archive ? 'archiveImage' : 'file';
       const summary = element.acquisition.expanded ? this.summaries?.request(entry) : undefined;
@@ -393,14 +397,17 @@ export class DatasetTreeProvider
           session: element.entry.logical!.session,
         },
       ];
-    if (element.type === 'entry' && element.acquisition?.echoes) {
+    const collection =
+      element.type === 'entry' && element.acquisition && acquisitionCollection(element.acquisition);
+    if (element.type === 'entry' && element.acquisition && collection) {
       const shared: EntryElement[] = element.acquisition.members.map((entry) => ({
         type: 'entry',
         entry,
         inOverview: element.inOverview,
         acquisitionParent: element,
+        resourceLabel: collection.entity === 'echo' ? undefined : 'Shared JSON',
       }));
-      const echoes: EntryElement[] = element.acquisition.echoes.map((acquisition) => {
+      const variants: EntryElement[] = collection.variants.map((acquisition) => {
         const key = this.itemKey(acquisition.image, element.inOverview);
         let row = this.acquisitions.get(key);
         if (!row) {
@@ -414,12 +421,10 @@ export class DatasetTreeProvider
           parent: element,
           expanded: row.acquisition?.expanded ?? false,
         };
-        row.resourceLabel = displayFileDetails(acquisition.image)
-          .split(' · ')
-          .find((value) => value.startsWith('Echo '));
+        row.resourceLabel = collection.variantLabel(acquisition);
         return row;
       });
-      return [...shared, ...echoes];
+      return [...shared, ...variants];
     }
     if (element.type === 'entry' && element.acquisition) {
       element.acquisition.expanded = true;
@@ -486,7 +491,8 @@ export class DatasetTreeProvider
     const result: TreeElement[] = ordered.map((child) => {
       if ('image' in child) {
         const key =
-          (child.echoes ? 'echo-collection:' : '') + this.itemKey(child.image, element.inOverview);
+          (acquisitionCollection(child) ? 'acquisition-collection:' : '') +
+          this.itemKey(child.image, element.inOverview);
         let row = this.acquisitions.get(key);
         if (!row) {
           row = { type: 'entry', entry: child.image, inOverview: element.inOverview };

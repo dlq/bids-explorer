@@ -6,6 +6,8 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ### Added
 
+- Group VFA flip-angle indices, IRT1 inversion indices and MTR off/on states into readable acquisition collections. Shared JSON appears before ordered variants, each with its own image and metadata; incomplete listings and ambiguous image variants remain ungrouped.
+
 - Follow recorded IntendedFor and B0 field-map relationships from a NIfTI acquisition with **Show Field-map Links**. Inspect recorded metadata sources, choose an exact physical scan source, and open it in the existing viewer. Bounded, cancellable host searches preserve incomplete coverage and recheck metadata, images and archive revisions before opening.
 
 ### Research prototype

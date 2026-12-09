@@ -7,6 +7,7 @@ import { describeWebEntry } from './descriptions.js';
 import { parseTable } from '../../src/core/tables.js';
 import { describeEntry, entryKey, type DirectoryEntry } from '../../src/core/directory.js';
 import {
+  acquisitionCollection,
   acquisitionResourceLabel,
   acquisitionSummary,
   projectAcquisitionRows,
@@ -403,8 +404,16 @@ export class BidsExplorer extends HTMLElement {
     const group = document.createElement('details');
     const summary = document.createElement('summary');
     const image = acquisition.image;
-    this.#labelRow(summary, label, description, image);
-    this.#enrichRow(summary, image);
+    const collection = acquisitionCollection(acquisition);
+    this.#labelRow(
+      summary,
+      label,
+      collection
+        ? [displayFileDetails(image, [collection.entity]), collection.description].filter(Boolean)
+        : description,
+      image,
+    );
+    if (!collection) this.#enrichRow(summary, image);
     summary.dataset.acquisition = image.relativePath;
     delete summary.dataset.path;
     group.append(summary);
@@ -419,17 +428,20 @@ export class BidsExplorer extends HTMLElement {
       'toggle',
       () => {
         if (!group.open || children.hasChildNodes()) return;
-        if (acquisition.echoes) {
+        if (collection) {
           for (const member of acquisition.members)
             append(
-              this.#fileRow(member, dataset.member(member), displayEntryLabel(member), [], signal),
+              this.#fileRow(
+                member,
+                dataset.member(member),
+                collection.entity === 'echo' ? displayEntryLabel(member) : 'Shared JSON',
+                [],
+                signal,
+              ),
             );
-          for (const echo of acquisition.echoes) {
-            const detail = displayFileDetails(echo.image)
-              .split(' · ')
-              .find((value) => value.startsWith('Echo '));
+          for (const variant of collection.variants) {
             append(
-              this.#acquisition(echo, dataset, detail ?? displayEntryLabel(echo.image), [], signal),
+              this.#acquisition(variant, dataset, collection.variantLabel(variant), [], signal),
             );
           }
         } else {
