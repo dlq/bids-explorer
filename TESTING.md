@@ -55,6 +55,10 @@ Before release, validate minimum and current supported VS Code versions and supp
 
 Keep large generated fixtures outside Git. Measure enumeration, indexing, publication, extraction, transfer and opening separately. Define repeatable workload and responsiveness budgets before adding performance gates; avoid timing assertions on shared CI runners without a reliable baseline. Verify that cached browsing stays usable while other scopes index.
 
+### Recorded field-map relationships
+
+The portable resolver tests supplied inherited-metadata/physical-source snapshots, including current-dataset and legacy IntendedFor paths, participant-scoped B0 groups across sessions, nested dataset boundaries, duplicate ZIP/tar/SquashFS identities, malformed references, partial coverage and cancellation. The compiled-browser parity test checks the staged ESM artifact against the extension resolver and verifies original provider-qualified choices. These tests do not read real archives, establish navigation revision checks or expose a native command; host/tree and authorized SSH acceptance remain part of #14.
+
 ## Pull request expectations
 
 Describe the behavior changed, tests run and remaining limitations. Bug fixes should include a regression test where practical. New source formats require adapter tests before real-data validation. Keep `CHANGELOG.md` current for notable user-visible changes and update this document as the test strategy evolves.

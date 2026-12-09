@@ -38,6 +38,18 @@ The [runtime follow-up](docs/evidence/brainbrowser/REPORT.md#embedding-prototype
 
 The prototype used complete buffers. Temporary cleanup removed most runnable prototype files and raw artifacts before the December 1 documentation commit; the report and surviving narrow-layout screenshot are preserved. Rebuild a durable harness before continuing. The experiment does not establish clinical/oblique-image correctness, progressive or archive/SSH access, broad browser/accessibility support or memory reclamation. The report retains the environment, checks, scope limits and next experiments. No production viewer or upstream library was changed.
 
+## Recorded field-map relationships: resolver scope — December 9, 2026
+
+For [#14](https://github.com/dlq/bids-explorer/issues/14), the first implementation is a portable resolver over explicitly supplied scan and inherited-metadata snapshots. It performs no discovery, filesystem reads or dataset writes. The host remains responsible for capturing nearest dataset roots, scan/metadata coverage and revisions, and rechecking them before opening a candidate.
+
+The reference is BIDS 1.11.2: [field-map intent](https://bids-specification.readthedocs.io/en/v1.11.2/modality-specific-files/magnetic-resonance-imaging-data.html#expressing-the-mr-protocol-intent-for-fieldmaps), [BIDS URI resolution](https://bids-specification.readthedocs.io/en/v1.11.2/common-principles.html#resolution-of-bids-uris) and the [B0 metadata definitions](https://bids-specification.readthedocs.io/en/v1.11.2/glossary.html#b0fieldidentifier-metadata). IntendedFor accepts current-dataset `bids::` references and older participant-relative paths. Named datasets remain unsupported until an authorized DatasetLinks mapping is designed; no URI triggers a fetch. Unsafe/encoded paths and query/fragment references are refused rather than normalized.
+
+B0FieldIdentifier and B0FieldSource link exact identifier strings within the same participant and explicitly declared dataset root, including across sessions. Multiple distinct estimator images can belong to one group; duplicate logical paths retain physical choices instead of selecting one. Matching participant labels never join different datasets/pipelines. Both mechanisms remain independent evidence when present.
+
+Results preserve recorded fields, inheritance history, JSON snapshots/revisions and source-qualified candidates. They distinguish resolved, ambiguous, missing, unchecked, unreadable, invalid and unsupported references. Coverage is qualified by a logical directory: a complete session does not establish a complete participant-wide B0 search. Incomplete/failed inventories retain known candidates without claiming completeness or absence. Malformed or mismatched metadata is withheld. Inputs are bounded to 10,000 scan records, 256 references per field, 4,096 characters per reference and 65,536 code units of field JSON, with cooperative cancellation and per-call parsed-field caching.
+
+Synthetic model tests and a compiled-browser/desktop parity test cover the first slice. The browser artifact is built without Node ambient types. Native UI, scoped host inventory collection, revision rechecks at navigation, actual mixed-archive IO/tree tests and Remote SSH acceptance remain future steps; this resolver alone does not complete #14 or expose a user command.
+
 ## Viewer and BIDS-tool comparison — November 8, 2026
 
 This comparison used official tool documentation and BIDS Explorer's current source/user reference. It was not a hands-on usability or performance benchmark. The recommendations below are product judgments for a read-only explorer; another tool's feature does not establish our implementation, compatibility or performance.

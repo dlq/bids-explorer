@@ -9,6 +9,6 @@
     "types": [],
     "sourceMap": false
   },
-  "include": ["web/**/*.ts"],
+  "include": ["web/**/*.ts", "../src/core/fieldmapRelationships.ts"],
   "exclude": []
 }

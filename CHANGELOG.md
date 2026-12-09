@@ -4,6 +4,10 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ## Unreleased
 
+### Development
+
+- Add a shared field-map relationship resolver for recorded IntendedFor and B0 identifiers, preserving provenance, physical-source choices and incomplete coverage. This first slice is model/test infrastructure; native navigation is not exposed yet.
+
 ### Research prototype
 
 - Add a CBRAIN Explore viewer with same-origin authenticated browsing of staged BIDS collections and bounded, revision-checked member reads.
