@@ -4,6 +4,17 @@ body:
   - type: markdown
     attributes:
       value: Do not share private participant identifiers, sensitive metadata or credentials. Use private security reporting for vulnerabilities.
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where did you encounter the problem?
+      options:
+        - VS Code extension
+        - Local browser demo
+        - Embedded or portal web component
+        - Not sure
+    validations:
+      required: true
   - type: textarea
     id: behavior
     attributes:
@@ -19,13 +30,19 @@ body:
   - type: input
     id: versions
     attributes:
-      label: Extension and VS Code versions
+      label: Environment and versions
+      description: >-
+        For the extension, include the extension and VS Code versions. For a web target,
+        include the source commit or build and your browser and version. Enter "Not sure" if unknown.
     validations:
       required: true
   - type: dropdown
     id: storage
     attributes:
-      label: Where is the data?
+      label: What kind of data source were you using?
+      description: >-
+        For the extension, select only sources that apply. For a web target, choose
+        Browser or portal provider if applicable. Do not include private paths or URLs.
       multiple: true
       options:
         - Local folder
@@ -33,6 +50,8 @@ body:
         - ZIP
         - Tar or gzip tarball
         - SquashFS
+        - Browser or portal provider
+        - Not sure
   - type: input
     id: platform
     attributes:
