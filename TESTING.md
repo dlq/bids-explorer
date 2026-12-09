@@ -7,16 +7,21 @@ Use the [cross-target verification matrix](docs/REQUIREMENTS.md#verification-by-
 ## Commands and coverage
 
 - `npm test`: fast core tests, without coverage collection.
-- `npm run check`: format checking, type checking, linting and unit tests with enforced coverage.
+- `npm run check`: format checking, type checking, module-boundary checks, linting and unit tests with enforced coverage.
+- `npm run test:boundaries`: enforce shared/host/UI/component import rules, including transitive dependencies and negative fixtures.
 - `npm run test:integration`: real VS Code extension-host tests with coverage reporting.
 - `npm run package`: build the VSIX and run artifact-contract tests.
 - `npm run test:package`: inspect the existing manifest-named VSIX for portable contents, declared assets and preview clients.
 
-Unit coverage is enforced **per production file**: at least 95% lines, statements and functions, and 90% branches. The configuration includes unexecuted compiled production files, so a new untested module cannot disappear from the report. The unit gate excludes tests, the VS Code activation entry point, and presentation code in `src/ui/` and `src/webview/`. Keep dataset logic and workspace-host readers in the covered modules. The generated `out/browser/**` output is also excluded because it contains browser scripts and a second build of the portable gradient model. The canonical model and bounded reader remain inside the per-file gate; real webview startup and linked selection are exercised in extension-host tests. This exclusion does not claim exhaustive DOM interaction coverage.
+Unit coverage is enforced **per production file**: at least 95% lines, statements and functions, and 90% branches. The configuration includes unexecuted compiled production files, so a new untested module cannot disappear from the report. The unit gate excludes tests, the VS Code activation entry point, and presentation code in `src/ui/`, webview clients, the NiiVue renderer adapter and EEG canvas drawing. The extracted EEG canvas helper retains the existing presentation exclusion; native waveform tests verify plotted scales, event shading, alignment and theme repainting. The streaming NIfTI decoder, shared viewer state and voxel-signal model in `src/webview/` are included in the per-file gate. Keep dataset logic and workspace-host readers in the covered modules. The generated `out/browser/**` output is also excluded because it contains browser scripts and a second build of the portable gradient model. The canonical model and bounded reader remain inside the per-file gate; real webview startup and linked selection are exercised in extension-host tests. This exclusion does not claim exhaustive DOM interaction coverage.
 
 Unit HTML and LCOV reports are under `coverage/unit/`. Extension-host HTML and LCOV reports are under `coverage/`; this report covers production TypeScript loaded by the extension-host tests and excludes tests. `includeAll` is enabled, but the runner does not reliably discover unloaded TypeScript files; the unit gate is responsible for catching untested core modules. Extension-host percentages are reported but currently have no numeric gate. Some core code only runs in unit tests, so these reports measure different test scopes and must not be presented as combined coverage. CI checks the unit gate, runs extension-host tests and uploads reports even when a check fails. Hosted CI has passed on Linux with both the minimum supported and current stable VS Code versions.
 
 Use coverage reports to identify missing behavior, particularly branches. Any exclusion or threshold reduction requires an explicit rationale in review. Generated code and inherently host-specific glue may justify exceptions; ordinary untested logic does not.
+
+Strict TypeScript checking applies to the extension, webviews and prototype, including missing returns, overrides and switch fallthrough. Type-aware ESLint also checks the prototype TypeScript. These checks do not prove every indexed access or runtime input safe; bounded readers and regression cases remain necessary.
+
+`module-boundaries.json` declares the shared BIDS/viewer entry points and also drives prototype staging. The boundary test checks static imports, re-exports, type imports, `require` and dynamic imports, rejects computed module names, follows the browser dependency graph, and prevents shared code from importing Node/VS Code or undeclared host modules. Core, source-reader and UI layer rules apply separately. ESLint also rejects DOM globals in core/shared models. This is dependency enforcement, not a sandbox against arbitrary runtime code. A separate DOM-free compiler target and hosted browser/portal jobs remain planned.
 
 ## Test layers
 
@@ -55,11 +60,19 @@ Before release, validate minimum and current supported VS Code versions and supp
 
 Keep large generated fixtures outside Git. Measure enumeration, indexing, publication, extraction, transfer and opening separately. Define repeatable workload and responsiveness budgets before adding performance gates; avoid timing assertions on shared CI runners without a reliable baseline. Verify that cached browsing stays usable while other scopes index.
 
-## Pull request expectations
+## Regression reference
 
-Describe the behavior changed, tests run and remaining limitations. Bug fixes should include a regression test where practical. New source formats require adapter tests before real-data validation. Keep `CHANGELOG.md` current for notable user-visible changes and update this document as the test strategy evolves.
+The sections below describe specific test scopes and dated evidence. For a first contribution, use the [code map](docs/CODE_MAP.md) to select a focused suite; you do not need to read every historical case.
 
-Release validation and versioned artifact checks follow [VERSIONING.md](VERSIONING.md); coverage checks alone do not satisfy a roadmap release gate.
+### Additional acquisition collections
+
+VFA/IRT1/MTR projection tests verify numeric and MT ordering, preserved index spelling, shared and variant-specific JSON, missing companions, duplicate indices and physical sources, malformed/conflicting names, fixed parts/echoes and task/run/space/dataset/pipeline boundaries. Incomplete coverage stays flat; grouping performs no content reads. Compiled browser/desktop parity preserves provider-qualified identities. Native extension-host tests exercise sessionless and multisession collections with loose files, ZIP, gzip tar, SquashFS and mixed overlays, distinct tree IDs/parents, original-resource access, unchanged bytes and the metadata inspector's existing conservative ambiguity behavior. Existing multi-echo tests remain regressions. The user reviewed the local demo; the [December 9 Rorqual check](docs/evidence/collections-remote/REPORT.md) passed ten native tree cases and fifteen additional metadata/image cases using the packaged runtime. Full usability/accessibility review and installed-package release checks remain separate acceptance steps.
+
+### Recorded field-map relationships
+
+The portable resolver tests supplied inherited-metadata/physical-source snapshots, including current-dataset and legacy IntendedFor paths, participant-scoped B0 groups across sessions, nested dataset boundaries, duplicate ZIP/tar/SquashFS identities, malformed references, partial coverage and cancellation. The compiled-browser parity test checks the staged ESM artifact against the extension resolver and verifies original provider-qualified choices. Host collector regressions additionally read generated loose/ZIP/tar/SquashFS data, preserve duplicate physical sources, follow cross-participant IntendedFor paths, stop at nested datasets, and exercise partial pages, unreadable branches, listing limits, cancellation and source changes after collection. Native extension-host tests exercise both pickers and the existing viewer-opening path. The [December 9 synthetic Remote SSH check](docs/evidence/fieldmap-remote/REPORT.md) passed 16 packaged-runtime cases on Rorqual, including native source choices, successful rendering and refusal after picker-time source changes. Fresh installed-VSIX release checks and practitioner acceptance remain separate #14 gates.
+
+### Metadata, tables and tree descriptions
 
 Selected-file inheritance tests cover root-to-leaf replacement (including null, objects and exact large-number tokens), filename-only subset matching, numeric index padding, same-level ambiguity, duplicate keys, incomplete coverage, source identity, skipped links, cancellation and resource limits. Directory-adapter tests use disposable synthetic fixtures and injected IO failures/changes; they verify derivative/nested boundaries and preserve source bytes. Extension-host tests exercise the explicit tree command, generated provenance/companion report, bounded display and inspector cancellation. Real dataset/SSH inheritance performance remains unmeasured.
 
@@ -75,9 +88,13 @@ Workspace-folder tests must await `onDidChangeWorkspaceFolders` to confirm edits
 
 Task-file feedback tests cover literal JSON-sidecar entry points (including duplicate keys, raw numeric tokens, safe text rendering and malformed-source fallback) and event TSV entry points with inherited dictionaries. Events do not select an identifier column or drop repeated onsets. Hover tests verify static untrusted Markdown formatting, escaped dataset text, disabled HTML/trust, short source locations and descriptions preceding provenance.
 
-EDF technical-header tests use generated buffers for ordinary EDF, continuous EDF+ and discontinuous EDF+. They cover differing channel rates/units, annotation-channel identification, calibration, unknown duration, duplicate/empty labels, malformed or excessive declarations, cancellation and unchanged input. Patient/recording identification fields are excluded from the model. Workspace-host prefix-reader tests cover loose files, ZIP, tar/gzip tar and SquashFS, short reads, bounds, cancellation and revision changes. Separate integrity regressions distinguish readable headers from failed full-payload checks. Extension-host tests cover default recording opening, channel filtering, CSP/origin rejection, archive summaries and failed-reload retention. These checks do not establish sample decoding, payload integrity of a header-only read, waveform range reads or SSH performance. Independent public artificial-signal header observations and the first preview design are recorded in [RESEARCH.md](RESEARCH.md#recording-previews-first-scope--november-24-2026).
+### Recording headers and signal windows
 
-Waveform-window tests use complete generated EDF recordings to verify per-channel calibration and sample rates, exact requested times, ordered peak-preserving envelopes, numeric/sample/read budgets and cooperative cancellation. Reader tests compare identical traces across loose/ZIP/tar/gzip tar/SquashFS, inject short reads, early EOF and source identity/revision changes, and confirm unchanged source bytes. Extension-host tests check actual plotted pixels, time and channel controls, origin/stale-token rejection, previous-window retention after cancellation/failure and unsupported gap timing. These do not establish arbitrary archive ranges, recording events, MEG support or Remote SSH throughput/persistence.
+EDF technical-header tests use generated buffers for ordinary EDF, continuous EDF+ and discontinuous EDF+. They cover differing channel rates/units, annotation-channel identification, calibration, unknown duration, duplicate/empty labels, malformed or excessive declarations, cancellation and unchanged input. Patient/recording identification fields are excluded from the model. Workspace-host prefix-reader tests cover loose files, ZIP, tar/gzip tar and SquashFS, short reads, bounds, cancellation and revision changes. Separate integrity regressions distinguish readable headers from failed full-payload checks. Extension-host tests cover default recording opening, channel filtering, CSP/origin rejection, archive summaries and failed-reload retention. Header-only tests do not establish payload integrity or waveform/SSH behavior; those have separate tests and evidence below. Independent public artificial-signal header observations and the first preview design are recorded in [RESEARCH.md](RESEARCH.md#recording-previews-first-scope--november-24-2026).
+
+Waveform-window tests use complete generated EDF recordings to verify per-channel calibration and sample rates, exact requested times, ordered peak-preserving envelopes, numeric/sample/read budgets and cooperative cancellation. Reader tests compare identical traces across loose/ZIP/tar/gzip tar/SquashFS, inject short reads, early EOF and source identity/revision changes, and confirm unchanged source bytes. Extension-host tests check actual plotted pixels, time and channel controls, origin/stale-token rejection, previous-window retention after cancellation/failure and unsupported gap timing. Window-reader tests alone do not establish arbitrary archive ranges, event integration, MEG support or Remote SSH throughput/persistence; separate event and remote checks are described below.
+
+### Archives and logical layouts
 
 ZIP development tests use independently generated tiny ZIP records, including ZIP64 end records. They exercise unsafe paths, duplicate-member ordinals, member types/encryption flags, budgets, cancellation, source replacement, explicit placements at different depths and overlay conflicts. The inspector command has a real extension-host test for a nested physical ZIP and the 200-member report limit. Production dependency inclusion is checked during packaging. The opt-in single-ZIP remote index probe is documented in [ZIP development notes](docs/ZIP.md); it does not establish extraction, collection throughput or remote UI behavior.
 
@@ -91,6 +108,12 @@ Cross-source inheritance tests cover both loose and archived selections, source 
 
 Tar regression tests cover exact selected bytes and cancellation during payload delivery for plain ustar and gzip tarballs. They also cover duplicate ordinals, mismatched revisions and paths, unsafe names, special members, corrupt headers and gzip checksums, truncation, and read and scan limits. The opt-in Connectome Mapper test exercises the native logical tree, rendered metadata previews and MRI handoff. [Tar reader validation](docs/TAR.md)
 
+## Pull request expectations
+
+Describe the behavior changed, tests run and remaining limitations. Bug fixes should include a regression test where practical. New source formats require adapter tests before real-data validation. Keep `CHANGELOG.md` current for notable user-visible changes and update this document as the test strategy evolves.
+
+Release validation and versioned artifact checks follow [VERSIONING.md](VERSIONING.md); coverage checks alone do not satisfy a roadmap release gate.
+
 ## Usability and accessibility checks
 
 Use a synthetic study outside the repository and record the VS Code version, host, build and workspace-trust mode. Check a representative tree, literal and inherited JSON, participant/session/scan/event tables, history, gradients, availability and image viewer. Test ordinary and high-contrast themes, keyboard focus order, named controls, table headers, live result status, long content and recovery after errors.
@@ -101,17 +124,29 @@ Use an actual screen reader for spoken-navigation checks. Accessibility-tree out
 
 `src/test/integration/publicLayout.test.ts` uses the separately downloaded ds004662/ds007661 run subsets and pinned official ds000117 example only when `BIDS_EXPLORER_LAYOUT_FIXTURE` is explicitly set. `BIDS_EXPLORER_LAYOUT_IMAGES=1` additionally loads real raw and processed 4D NIfTI data in the packaged viewer. Ordinary runs skip the test and perform no download. The test verifies source hashes, echo identities, shared resources, separate derivative linking, literal field-map targets and metadata previews. The prepared workspace and manual checklist are documented in [TEST_DATA.md](docs/TEST_DATA.md#logical-layout-examples--november-7-2026). These are browsing/integrity checks; no validator, metadata rewriting or processing pipeline runs.
 
+## Additional integration regressions
+
+These checks run in ordinary synthetic suites unless explicitly marked opt-in.
+
+### Acquisition and image controls
+
 Multi-echo grouping tests cover exact sibling entity matches, numerical echo ordering, shared versus echo-specific resources, duplicate indices, conflicting images, run/part/dataset boundaries and incomplete-listing fallback. Extension-host cases exercise loose, ZIP, tar and SquashFS navigation, original resource identity, parent relationships and refresh. The opt-in public example checks five-echo BOLD/reference groups while keeping task-wide events at modality scope.
 
 Native Imaging view regressions exercise the real workbench view and packaged client: selected-image context, inherited metadata and source provenance, literal HTML-like dataset values, renderer controls, image switching and disposal. Progressive NIfTI tests cover layout, colour map, intensity limits, frame selection, crosshair movement and reset, including rejection of invalid control values. Manual layout checks verify moving the view to the Secondary Side Bar.
 
 Imaging sidebar presentation regressions cover scan parameters before controls, TE conversion with unchanged source values, readable literal strings, one provenance group per source, collapsed position controls and hidden single-volume navigation. Full-precision intensity limits remain internal when formatted for display.
 
-Webview sender-boundary regressions exercise all six packaged clients in real VS Code: genuine host messages work, foreign/opaque/empty origins are ignored, and a matching-origin control is processed. Tar tests deterministically replace a path between stat and open with another inode, a directory or a symlink, for inventories and selected-member reads; they assert rejection before any read/output and closure of acquired descriptors. See [CodeQL review evidence](docs/CODEQL_REVIEW.md).
+### Webview messages and package contents
+
+Webview sender-boundary regressions exercise packaged clients in real VS Code: genuine host messages work, foreign/opaque/empty origins are ignored, and a matching-origin control is processed. Tar tests deterministically replace a path between stat and open with another inode, a directory or a symlink, for inventories and selected-member reads; they assert rejection before any read/output and closure of acquired descriptors. See [CodeQL review evidence](docs/CODEQL_REVIEW.md).
 
 Availability client integration checks exercise actual host progress, foreign/opaque/empty-origin rejection, stale/malformed messages and real filter/reveal controls. Package tests live in `src/test/package.test.ts`, outside the unit glob because they require a built VSIX; `npm run package` invokes them after packaging, including in CI/release verification. `BIDS_EXPLORER_VSIX` can explicitly select an artifact for this check. They reject native build bindings and development sources, and verify the declared entry, icon, license, README and every browser client.
 
+### Shared image cache
+
 Shared image-cache regression tests fork separate Node processes with real synthetic ZIP reads. A gated stream pauses after header/budget validation, making overlap deterministic. They cover entry and byte budgets including provenance, waiting/extraction cancellation, active-image clear protection, killed-owner partial cleanup, queue contention, conservative foreign-owner handling, malformed state and source changes while waiting. Ticket-reader regressions additionally cover replacement by a symlink after inspection, bounded reads after growth, same-size mutation, read failure and cancellation, including handle cleanup. These tests exercise the shared filesystem boundary without a private dataset or SSH connection.
+
+### Recording interaction, events and display
 
 EDF interaction regressions also cover waveform-first opening for continuous known-duration recordings across loose, ZIP, tar/gzip tar and SquashFS sources; discontinuous recordings keep the header summary. Logical labels retain task/run/recording distinctions and physical identity. The waveform editor tests actual signal-channel counts, omission of annotation storage from the selector, and access to inherited JSON without an intermediate summary tab.
 
@@ -119,8 +154,10 @@ Recording channel/event tests cover scoped entity matching, nearest ancestors, d
 
 Event timeline UI regressions verify visible name/time labels, instantaneous and clipped-interval wording, explicit Go to event navigation, dense-window coverage notices, and pixel-aligned left/right bounds shared with the waveform canvas.
 
-The November 24 [synthetic EDF Remote SSH audit](docs/evidence/edf-remote/REPORT.md) records 30 passing development-class cases on Rorqual with loose/ZIP/tar/gzip tar/SquashFS recordings, rendered-action timing and lifecycle marker scans. All 18 source files retained their hashes. Final installed-package/minimum-version checks, realistic EEG practitioner testing and spoken accessibility remain separate release gates; this opt-in audit does not broaden ordinary test access to private datasets.
+The November 24 [synthetic EDF Remote SSH audit](docs/evidence/edf-remote/REPORT.md) records 30 passing development-class cases on Rorqual with loose/ZIP/tar/gzip tar/SquashFS recordings, rendered-action timing and lifecycle marker scans. All 18 source files retained their hashes. That audit preceded the installed-package, physiological EEG and spoken-accessibility checks recorded for 1.5.0 below. It does not broaden ordinary test access to private datasets.
 
 Stacked EEG tests verify shared ranges and explicit voltage display factors, separation of unknown types/units and ECG, unchanged source traces, flat signals and non-finite conversion fallback. Real-webview tests exercise stacking, physically fixed ranges across time windows, amplitude/fit controls, source-unit individual layout, clipping notices and actual event-shading pixels/toggle behavior. These changes do not expand the recording read budgets or introduce signal processing.
 
 Theme-change regressions check actual waveform foreground pixels after the webview theme variables change, preserving the selected window, gain and group ranges. The [1.5.0 candidate checks](docs/evidence/edf-1.5.0/REPORT.md) record physiological EEG usability observations, independent sample calibration and installed-VSIX coverage on minimum/current VS Code, plus 14 installed-candidate Remote SSH cases and a supplementary post-preview client marker scan, alongside the completed user-assisted physiological EEG and spoken VoiceOver checks.
+
+The [1.6.0 release record](docs/MILESTONE_1.6.0.md) records installed-package tests on minimum/current VS Code, 52 synthetic packaged-runtime Remote SSH cases, unchanged runtime files and sampled keyboard/theme/user-assisted VoiceOver acceptance for recorded relationships and acquisition collections.

@@ -6,9 +6,13 @@ export type { SourceRevision } from './sourceRevision';
 import { yieldTask } from './yieldTask.js';
 
 export type EntryKind = 'directory' | 'file' | 'symlink' | 'other';
+/** Adapter/tree record; a logical row can retain multiple physical sources. See docs/CONTRACTS.md. */
 export interface DirectoryEntry {
+  /** Registered study context, including its URI scheme/host. */
   readonly datasetUri: string;
+  /** Adapter resource URI; archive provenance is kept separately below. */
   readonly uri: string;
+  /** Path within the dataset/projection, not a unique physical resource or a display label. */
   readonly relativePath: string;
   readonly name: string;
   readonly kind: EntryKind;
@@ -21,6 +25,7 @@ export interface DirectoryEntry {
     readonly session?: string;
   };
   readonly placedChildren?: readonly DirectoryEntry[];
+  /** Grouped originals for one logical metadata path; no merged source file is written. */
   readonly metadataVersions?: readonly DirectoryEntry[];
   readonly squashfsRead?: SquashfsPageRead;
   readonly paging?: {
@@ -221,7 +226,7 @@ export function isRecognizedBidsEntry(entry: DirectoryEntry): boolean {
 }
 
 function bidsFileName(name: string): boolean {
-  return /^(?:[a-z][a-z0-9]*-[a-zA-Z0-9+]+_)*(?:T1w|T2w|T2starw|FLAIR|FLASH|PDw|PDT2|inplaneT1|inplaneT2|angio|dwi|bold|sbref|epi|phasediff|phase[12]|magnitude[12]?|fieldmap|mask|dseg|probseg|asl|m0scan|aslcontext|events|channels|electrodes|coordsystem|sessions|scans|physio|stim|eeg|meg|ieeg|pet)\.(?:nii(?:\.gz)?|json|tsv(?:\.gz)?|bval|bvec|edf|bdf|vhdr|vmrk|eeg|set|fdt|fif|snirf|gii|h5)$/.test(
+  return /^(?:[a-z][a-z0-9]*-[a-zA-Z0-9+]+_)*(?:VFA|IRT1|MTR|T1w|T2w|T2starw|FLAIR|FLASH|PDw|PDT2|inplaneT1|inplaneT2|angio|dwi|bold|sbref|epi|phasediff|phase[12]|magnitude[12]?|fieldmap|mask|dseg|probseg|asl|m0scan|aslcontext|events|channels|electrodes|coordsystem|sessions|scans|physio|stim|eeg|meg|ieeg|pet)\.(?:nii(?:\.gz)?|json|tsv(?:\.gz)?|bval|bvec|edf|bdf|vhdr|vmrk|eeg|set|fdt|fif|snirf|gii|h5)$/.test(
     name,
   );
 }

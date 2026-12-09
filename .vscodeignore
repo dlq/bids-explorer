@@ -52,3 +52,6 @@ media/icon.svg
 
 # Rollup's platform-native build bindings are not used by the packaged renderer.
 node_modules/@rollup/**
+
+# Source dependency policy is a development gate, not a runtime asset.
+module-boundaries.json

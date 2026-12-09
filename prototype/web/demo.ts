@@ -10,7 +10,7 @@ explorer.derivativeProviders = [syntheticProvider(true)];
 explorer.descriptionOptions = { participantColumn: 'label', sessionColumn: 'label' };
 explorer.provider = syntheticProvider();
 
-picker.addEventListener('change', async () => {
+async function pickFolder() {
   request?.abort();
   request = new AbortController();
   const { signal } = request;
@@ -28,6 +28,9 @@ picker.addEventListener('change', async () => {
   } catch (error) {
     if (!signal.aborted) status.textContent = String(error);
   }
+}
+picker.addEventListener('change', () => {
+  void pickFolder();
 });
 
 document.querySelector('#synthetic')!.addEventListener('click', () => {

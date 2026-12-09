@@ -26,6 +26,8 @@ import { directoryRoot, recognizeLocalDataset } from './sources/localDirectory';
 import { LogicalDirectorySource, savedArchivePlacements } from './sources/logicalDirectory';
 import { loadRecordingMetadata } from './sources/recordingMetadata';
 import { loadLogicalInheritance } from './sources/logicalInheritance';
+import { showFieldmapLinks } from './ui/fieldmapNavigation';
+import { chooseSource } from './ui/sourcePicker';
 import { readTextSnapshot } from './sources/textSnapshotReader';
 import { loadTreeDescription } from './sources/treeDescriptionLoader';
 import { ArchiveDirectorySource } from './sources/archiveDirectory';
@@ -253,6 +255,7 @@ export function activate(context: vscode.ExtensionContext): {
       if (editor === progressiveNiftiViewType) return niftiPreviews.open(target, entry);
       if (editor) await vscode.commands.executeCommand('vscode.openWith', target, editor);
       else await vscode.commands.executeCommand('vscode.open', target);
+      return undefined;
     };
     if (entry.archive) {
       const controller = new AbortController();
@@ -307,6 +310,7 @@ export function activate(context: vscode.ExtensionContext): {
       if (error instanceof Error && error.name === 'AbortError') return;
       void vscode.window.showWarningMessage(warning + ' ' + String(error));
       await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
+      return undefined;
     }
   };
   const reportOpenError = (error: unknown) => {
@@ -385,6 +389,7 @@ export function activate(context: vscode.ExtensionContext): {
         'Could not preview JSON metadata; opening the original JSON instead.',
       );
     await vscode.commands.executeCommand('vscode.open', uri);
+    return undefined;
   }
 
   async function openRecordedScan(
@@ -463,34 +468,16 @@ export function activate(context: vscode.ExtensionContext): {
       .join(' ');
     let entry = result.entries[0];
     if (result.entries.length > 1 || coverage) {
-      const cancellation = new vscode.CancellationTokenSource();
-      const cancel = () => cancellation.cancel();
-      signal.throwIfAborted();
-      signal.addEventListener('abort', cancel, { once: true });
-      const selected = await Promise.resolve(
-        vscode.window.showQuickPick(
-          result.entries.map((entry) => ({
-            label: entry.name,
-            description: entry.archive?.sourceUri ?? entry.uri,
-            detail: entry.archive
-              ? `${entry.archive.memberPath} (member ${entry.archive.memberIndex ?? 'directory'})`
-              : undefined,
-            entry,
-          })),
-          {
-            title: 'Choose scan source',
-            placeHolder: coverage || filename,
-            matchOnDescription: true,
-            matchOnDetail: true,
-          },
-          cancellation.token,
-        ),
-      ).finally(() => {
-        signal.removeEventListener('abort', cancel);
-        cancellation.dispose();
-      });
-      if (!selected) return `Scan selection cancelled. ${coverage}`.trim();
-      entry = selected.entry;
+      const chosen = await chooseSource(
+        result.entries,
+        {
+          title: 'Choose scan source',
+          placeHolder: coverage || filename,
+        },
+        signal,
+      );
+      if (!chosen) return `Scan selection cancelled. ${coverage}`.trim();
+      entry = chosen;
     }
     signal.throwIfAborted();
     if (!browser.datasets().includes(root))
@@ -769,6 +756,34 @@ export function activate(context: vscode.ExtensionContext): {
       }
       return inheritance.open(element.entry);
     }),
+    command('bidsExplorer.showFieldmapLinks', async (arg) => {
+      const element = selected(arg);
+      if (
+        element?.type !== 'entry' ||
+        element.entry.kind !== 'file' ||
+        !isNiftiFileName(element.entry.name)
+      ) {
+        void vscode.window.showInformationMessage(
+          'Select a NIfTI acquisition in BIDS to check its recorded field-map links.',
+        );
+        return;
+      }
+      const controller = new AbortController();
+      try {
+        await trackArchiveWork(controller, () =>
+          showFieldmapLinks(
+            source,
+            element.entry,
+            controller,
+            () => browser.datasets().some((entry) => entry.datasetUri === element.entry.datasetUri),
+            openEntry,
+          ),
+        );
+      } catch (error) {
+        reportOpenError(error);
+        return undefined;
+      }
+    }),
     command('bidsExplorer.nextPage', async (arg) => {
       const element = selected(arg);
       if (element?.type === 'entry') await provider.nextPage(element);
@@ -784,6 +799,7 @@ export function activate(context: vscode.ExtensionContext): {
         return await openEntry(element.entry);
       } catch (error) {
         reportOpenError(error);
+        return undefined;
       }
     }),
     vscode.commands.registerCommand(
@@ -827,6 +843,7 @@ export function activate(context: vscode.ExtensionContext): {
           return await openImage(element.entry, editor);
         } catch (error) {
           reportOpenError(error);
+          return undefined;
         }
       },
     ),

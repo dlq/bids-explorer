@@ -1,67 +1,37 @@
 import {
+  acquisitionCollection,
   acquisitionResourceLabel,
   projectAcquisitionRows,
   compareLogicalEntries,
   type Acquisition,
 } from '../core/acquisitions';
-import { isNiftiFileName, niftiIcon } from './niftiPreview';
 import {
   isRootParticipant,
   linkedDerivativeDatasets,
   participantDerivativeLayout,
   type ParticipantDerivativeLayout,
 } from '../core/participantData';
-import { entryArchiveUri } from '../core/archiveUri';
 import * as vscode from 'vscode';
-import {
-  directoryIcons,
-  displayEntryLabel,
-  displayFileDetails,
-  displayFileType,
-  type TreeDescription,
-} from '../core/treeDescriptions';
-import { isHistoryFile } from './historyPreview';
+import { displayEntryLabel, displayFileDetails, displayFileType } from '../core/treeDescriptions';
 import {
   DescriptionQueue,
   type DescriptionLoader,
   type DescriptionSnapshot,
 } from '../core/descriptionQueue';
-import { isParticipantsTable, isSummaryTable } from './tablePreview';
-import { isJsonMetadata } from './metadataPreview';
-import { isGradientFile } from './gradientPreview';
 import { DatasetBrowser } from '../core/browser';
 import { describeEntry, entryKey, orderEntries, type DirectoryEntry } from '../core/directory';
+import { createTreeItem } from './treeItems';
+import {
+  treeEntryKey,
+  type EntryElement,
+  type OverviewElement,
+  type TreeElement,
+} from './treeElements';
 
-export interface EntryElement {
-  readonly type: 'entry';
-  entry: DirectoryEntry;
-  readonly inOverview?: true;
-  readonly groupLabel?: string;
-  readonly overviewParent?: OverviewElement;
-  participantParent?: EntryElement;
-  treeParent?: EntryElement;
-  derivativeOnly?: true;
-  sessionless?: true;
-  ambiguousLabel?: boolean;
-  acquisition?: Acquisition & { parent: EntryElement; expanded: boolean };
-  resourceLabel?: string;
-  metadataAction?: true;
-  acquisitionParent?: EntryElement;
-}
-export interface MessageElement {
-  readonly type: 'message';
-  readonly action: 'retry' | 'fileExplorer' | 'nextPage' | 'previousPage' | 'coverage';
-  readonly parent: EntryElement;
-  readonly message: string;
-}
-interface OverviewElement {
-  readonly type: 'overview';
-  readonly parent: EntryElement;
-  readonly participant: EntryElement;
-  readonly session?: string;
-}
-export type TreeElement = EntryElement | MessageElement | OverviewElement;
+// Re-export row contracts for callers that already consume the provider API.
+export type { EntryElement, MessageElement, TreeElement } from './treeElements';
 
+/** Own branch loading, row identity, parents and work lifetime; treeItems formats native rows. */
 export class DatasetTreeProvider
   implements vscode.TreeDataProvider<TreeElement>, vscode.Disposable
 {
@@ -117,7 +87,7 @@ export class DatasetTreeProvider
   }
 
   element(entry: DirectoryEntry, inOverview?: true): EntryElement {
-    const key = this.itemKey(entry, inOverview);
+    const key = treeEntryKey(entry, inOverview);
     let element = this.elements.get(key);
     if (!element) {
       element = { type: 'entry', entry, inOverview };
@@ -127,243 +97,13 @@ export class DatasetTreeProvider
     return element;
   }
 
-  private itemKey(entry: DirectoryEntry, inOverview?: true): string {
-    return (inOverview ? 'participant:' : '') + entryKey(entry);
-  }
-
   getTreeItem(element: TreeElement): vscode.TreeItem {
-    if (element.type === 'overview') {
-      const item = new vscode.TreeItem(
-        element.session === undefined ? 'Derivatives without a session' : 'Derivatives',
-        vscode.TreeItemCollapsibleState.Collapsed,
-      );
-      item.id =
-        'overview:' +
-        entryKey(element.participant.entry) +
-        ':' +
-        JSON.stringify(element.session ?? null);
-      item.contextValue = 'participantOverview';
-      item.accessibilityInformation = {
-        label:
-          element.session === undefined
-            ? 'Derivatives without a session'
-            : `Derivatives for session ${element.session}`,
-      };
-      item.iconPath = new vscode.ThemeIcon('git-branch');
-      item.tooltip =
-        element.session === undefined
-          ? 'Processing outputs without a recorded session identifier, including explicitly linked derivative datasets.'
-          : 'Processing outputs with this exact session identifier, including explicitly linked derivative datasets.';
-      return item;
-    }
-    if (element.type === 'message') {
-      const item = new vscode.TreeItem(element.message);
-      item.contextValue = 'message';
-      item.iconPath = new vscode.ThemeIcon('warning');
-      if (element.action === 'coverage') return item;
-      if (element.action === 'nextPage' || element.action === 'previousPage') {
-        const previous = element.action === 'previousPage';
-        item.iconPath = new vscode.ThemeIcon(previous ? 'arrow-left' : 'arrow-right');
-        item.command = {
-          command: previous ? 'bidsExplorer.previousPage' : 'bidsExplorer.nextPage',
-          title: previous ? 'Previous page' : 'Next page',
-          arguments: [element.parent],
-        };
-        return item;
-      }
-      item.command = {
-        command:
-          element.action === 'retry' ? 'bidsExplorer.refresh' : 'bidsExplorer.showInFileExplorer',
-        title: element.action === 'retry' ? 'Retry listing' : 'Show Dataset in File Explorer',
-        arguments: [element.parent],
-      };
-      return item;
-    }
-    const { entry } = element;
-    if (element.metadataAction) {
-      const item = new vscode.TreeItem('Acquisition metadata');
-      item.id = 'effective:' + this.itemKey(entry, element.inOverview);
-      item.iconPath = new vscode.ThemeIcon('info');
-      item.description = 'Including inherited values';
-      item.command = {
-        command: 'bidsExplorer.inspectMetadata',
-        title: 'Inspect Acquisition Metadata',
-        arguments: [element],
-      };
-      return item;
-    }
-    const isDirectory = entry.kind === 'directory';
-    const isNifti = entry.kind === 'file' && isNiftiFileName(entry.name);
-    const fileDetails = displayFileDetails(entry);
-    const item = new vscode.TreeItem(
-      element.resourceLabel ??
-        element.groupLabel ??
-        (element.ambiguousLabel ? entry.name : displayEntryLabel(entry)),
-      isDirectory || element.acquisition
-        ? vscode.TreeItemCollapsibleState.Collapsed
-        : vscode.TreeItemCollapsibleState.None,
-    );
-    item.id =
-      (element.derivativeOnly
-        ? 'derivative-session:' + entryKey(element.participantParent!.entry) + ':'
-        : '') +
-      (element.acquisition?.echoes
-        ? 'echo-collection:'
-        : element.acquisition
-          ? 'acquisition:'
-          : element.acquisitionParent
-            ? 'resource:'
-            : '') +
-      this.itemKey(entry, element.inOverview);
-    if (entry.metadataVersions) {
-      const description = entry.name === 'dataset_description.json';
-      item.contextValue = description ? 'datasetDescriptionVersions' : 'metadataVersions';
-      item.description = [
-        fileDetails,
-        displayFileType(entry) ?? 'Metadata',
-        `${entry.metadataVersions.length} shard sources`,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      item.iconPath = new vscode.ThemeIcon('files');
-      item.tooltip = description
-        ? 'Open the combined dataset description or expand to inspect each shard.'
-        : 'Expand to inspect the original from each shard.';
-      if (description)
-        item.command = {
-          command: 'bidsExplorer.openFile',
-          title: 'Compare Dataset Descriptions',
-          arguments: [element],
-        };
-      return item;
-    }
-    const squashfs = entry.archive?.format === 'squashfs';
-    item.resourceUri = vscode.Uri.parse(
-      entry.archive && entry.kind === 'file' ? entryArchiveUri(entry) : entry.uri,
-    );
-    item.contextValue =
-      entry.relativePath === '' ? 'dataset' : isDirectory ? 'directory' : entry.kind;
-    if (entry.kind === 'file' && isGradientFile(item.resourceUri)) item.contextValue = 'gradient';
-    if (entry.kind === 'file' && isJsonMetadata(item.resourceUri)) item.contextValue = 'metadata';
-    if (entry.kind === 'file' && isSummaryTable(item.resourceUri))
-      item.contextValue = 'summaryTable';
-    if (entry.kind === 'file' && isParticipantsTable(item.resourceUri))
-      item.contextValue = 'participants';
-    if (entry.kind === 'file' && isHistoryFile(item.resourceUri)) item.contextValue = 'history';
-    if (entry.archive && isNifti) item.contextValue = 'archiveImage';
-    item.description = displayFileType(entry) ?? describeEntry(entry);
-    item.tooltip = readableTooltip(entry);
-    if (isDirectory)
-      item.iconPath = new vscode.ThemeIcon(directoryIcons[describeEntry(entry)] ?? 'folder');
-    else if (entry.kind !== 'file') {
-      item.iconPath = new vscode.ThemeIcon('link');
-      item.description = `${entry.kind} · not followed`;
-    } else
-      item.command = { command: 'bidsExplorer.openFile', title: 'Open file', arguments: [element] };
-    if (entry.archive) {
-      const tar = entry.archive.format === 'tar';
-      const label = squashfs ? 'SquashFS' : tar ? 'Tar' : 'ZIP';
-      if (entry.kind === 'file') {
-        const type = displayFileType(entry) ?? 'File';
-        item.description =
-          type + (entry.archive.conflict || entry.logical?.conflict ? ' · source conflict' : '');
-        if (squashfs && entry.logical?.conflict)
-          item.description = `${type} · ${entry.archive.containerPath}`;
-        item.iconPath = new vscode.ThemeIcon('file');
-      } else if (entry.archive.memberPath === '')
-        item.description = `${label} · expand to index contents`;
-      item.tooltip = new vscode.MarkdownString('', false);
-      item.tooltip.appendText(
-        entry.name +
-          `\n\n${label} member: ` +
-          (entry.archive.memberPath || '(index not expanded)') +
-          '\n\nSource: ' +
-          entry.archive.sourceUri +
-          '\n\nRead-only archive source. Selected MRI images use a checked private cache; text previews read bounded members.',
-      );
-    }
-    if (isNifti) item.iconPath = niftiIcon(this.extensionUri);
-    else if (entry.name.endsWith('.edf')) item.iconPath = new vscode.ThemeIcon('pulse');
-    else if (displayFileType(entry))
-      item.iconPath = new vscode.ThemeIcon(entry.name.endsWith('.json') ? 'json' : 'list-flat');
-    if (entry.logical && entry.logical.kind !== 'resource') {
-      item.description =
-        describeEntry(entry) + (entry.logical.conflict ? ' · source conflict' : '');
-      item.tooltip = new vscode.MarkdownString('', false);
-      item.tooltip.appendText(
-        entry.name +
-          '\n\nLogical navigation over ' +
-          entry.logical.sources.length +
-          ' physical source choice(s). Archive names provide provisional placement; contents are indexed on expansion. Show Source Details for original paths and coverage.',
-      );
-    }
-    if (!entry.archive && entry.logical?.conflict && entry.kind !== 'directory')
-      item.description = `${displayFileType(entry) ?? 'File'} · source conflict`;
-    if (element.groupLabel) {
-      item.description = 'Pipeline';
-      item.iconPath = new vscode.ThemeIcon('settings-gear');
-    }
-    if (
-      !element.groupLabel &&
-      !element.acquisitionParent &&
-      !entry.archive &&
-      this.acceptsDescription(entry)
-    ) {
-      const metadata = this.descriptions?.request(entry);
-      if (metadata?.description) {
-        item.description =
-          entry.relativePath === ''
-            ? metadata.description.text
-            : `${displayFileType(entry) ?? describeEntry(entry)} · ${metadata.description.text}`;
-        item.tooltip = readableTooltip(entry, metadata.description);
-      }
-    }
-    if (
-      fileDetails &&
-      !element.resourceLabel &&
-      !element.groupLabel &&
-      !element.ambiguousLabel &&
-      !element.acquisitionParent
-    )
-      item.description = `${fileDetails} · ${item.description}`;
-    const tableType = displayFileType(entry);
-    if (
-      typeof item.label === 'string' &&
-      tableType === item.label + ' table' &&
-      typeof item.description === 'string'
-    )
-      item.description = item.description.replace(tableType, 'Table');
-    if (isDirectory && item.label === item.description) item.description = undefined;
-    if (element.derivativeOnly) item.description = 'Session · derivative sources';
-    if (element.acquisition?.echoes) {
-      item.command = undefined;
-      item.resourceUri = undefined;
-      item.contextValue = 'echoCollection';
-      item.description = [
-        displayFileDetails(entry, ['echo']),
-        `${element.acquisition.echoes.length} echoes`,
-      ]
-        .filter(Boolean)
-        .join(' · ');
-      item.iconPath = new vscode.ThemeIcon('folder');
-      item.tooltip = new vscode.MarkdownString('', false);
-      item.tooltip.appendText(
-        'Multi-echo acquisition. Shared resources apply to the collection; expand each echo for its own image and metadata.',
-      );
-      for (const echo of element.acquisition.echoes)
-        item.tooltip.appendText('\n\n' + echo.image.name + '\n' + echo.image.uri);
-    } else if (element.acquisition) {
-      item.contextValue = isNifti && entry.archive ? 'archiveImage' : 'file';
-      const summary = element.acquisition.expanded ? this.summaries?.request(entry) : undefined;
-      if (summary?.description) {
-        item.description = `${item.description} · ${summary.description.text}`;
-        const tooltip = item.tooltip;
-        tooltip.appendText('\n\nAcquisition summary: ' + summary.description.text);
-        for (const source of summary.description.evidence)
-          tooltip.appendText('\n' + source.field + ' from ' + source.sourceUri);
-      }
-    }
-    return item;
+    return createTreeItem(element, {
+      extensionUri: this.extensionUri,
+      acceptsDescription: this.acceptsDescription,
+      description: (entry) => this.descriptions?.request(entry),
+      summary: (entry) => this.summaries?.request(entry),
+    });
   }
 
   getParent(element: TreeElement): TreeElement | undefined {
@@ -393,15 +133,18 @@ export class DatasetTreeProvider
           session: element.entry.logical!.session,
         },
       ];
-    if (element.type === 'entry' && element.acquisition?.echoes) {
+    const collection =
+      element.type === 'entry' && element.acquisition && acquisitionCollection(element.acquisition);
+    if (element.type === 'entry' && element.acquisition && collection) {
       const shared: EntryElement[] = element.acquisition.members.map((entry) => ({
         type: 'entry',
         entry,
         inOverview: element.inOverview,
         acquisitionParent: element,
+        resourceLabel: collection.entity === 'echo' ? undefined : 'Shared JSON',
       }));
-      const echoes: EntryElement[] = element.acquisition.echoes.map((acquisition) => {
-        const key = this.itemKey(acquisition.image, element.inOverview);
+      const variants: EntryElement[] = collection.variants.map((acquisition) => {
+        const key = treeEntryKey(acquisition.image, element.inOverview);
         let row = this.acquisitions.get(key);
         if (!row) {
           row = { type: 'entry', entry: acquisition.image, inOverview: element.inOverview };
@@ -414,12 +157,10 @@ export class DatasetTreeProvider
           parent: element,
           expanded: row.acquisition?.expanded ?? false,
         };
-        row.resourceLabel = displayFileDetails(acquisition.image)
-          .split(' · ')
-          .find((value) => value.startsWith('Echo '));
+        row.resourceLabel = collection.variantLabel(acquisition);
         return row;
       });
-      return [...shared, ...echoes];
+      return [...shared, ...variants];
     }
     if (element.type === 'entry' && element.acquisition) {
       element.acquisition.expanded = true;
@@ -466,7 +207,7 @@ export class DatasetTreeProvider
     }
     const snapshot = browser.snapshot(entry);
     const controller = new AbortController();
-    const projectionKey = this.itemKey(entry, element.inOverview);
+    const projectionKey = treeEntryKey(entry, element.inOverview);
     this.projections.get(projectionKey)?.abort();
     this.projections.set(projectionKey, controller);
     let ordered: readonly (DirectoryEntry | Acquisition)[];
@@ -486,7 +227,8 @@ export class DatasetTreeProvider
     const result: TreeElement[] = ordered.map((child) => {
       if ('image' in child) {
         const key =
-          (child.echoes ? 'echo-collection:' : '') + this.itemKey(child.image, element.inOverview);
+          (acquisitionCollection(child) ? 'acquisition-collection:' : '') +
+          treeEntryKey(child.image, element.inOverview);
         let row = this.acquisitions.get(key);
         if (!row) {
           row = { type: 'entry', entry: child.image, inOverview: element.inOverview };
@@ -725,7 +467,7 @@ export class DatasetTreeProvider
     await browser.nextPage(element.entry, direction);
     const current = browser.snapshot(element.entry).children;
     if (current !== previous) {
-      for (const row of previous) this.elements.delete(this.itemKey(row, element.inOverview));
+      for (const row of previous) this.elements.delete(treeEntryKey(row, element.inOverview));
     }
     this.changes.fire(element);
   }
@@ -795,68 +537,4 @@ export class DatasetTreeProvider
     this.elements.clear();
     this.changes.dispose();
   }
-}
-
-/** Static formatting with escaped data; full paths and provenance stay in Source Details. */
-function readableTooltip(
-  entry: DirectoryEntry,
-  description?: TreeDescription,
-): vscode.MarkdownString {
-  const tooltip = new vscode.MarkdownString('', false);
-  tooltip.isTrusted = false;
-  tooltip.supportHtml = false;
-  const shorten = (value: string, limit: number): string => {
-    const text = value.replace(/[\s\u0000-\u001f\u007f]+/g, ' ').trim();
-    return text.slice(0, limit) + (text.length > limit ? '…' : '');
-  };
-  tooltip.appendMarkdown('**');
-  tooltip.appendText(shorten(entry.name, 120));
-  tooltip.appendMarkdown('**\n\n');
-  if (description) {
-    tooltip.appendText(
-      shorten(
-        description.evidence.map((source) => source.value).join(' · ') || description.text,
-        400,
-      ),
-    );
-    tooltip.appendMarkdown('\n\n');
-  }
-  const role =
-    entry.kind === 'directory'
-      ? describeEntry(entry)
-      : entry.kind === 'symlink'
-        ? 'Symbolic link · not followed'
-        : isNiftiFileName(entry.name)
-          ? 'NIfTI image'
-          : entry.name.endsWith('.json')
-            ? 'JSON metadata'
-            : entry.name.endsWith('.tsv')
-              ? 'BIDS table'
-              : 'File';
-  tooltip.appendText(role);
-  tooltip.appendMarkdown('\n\n');
-  const location =
-    entry.kind === 'directory'
-      ? entry.relativePath
-      : entry.relativePath.split('/').slice(0, -1).join('/');
-  tooltip.appendText('Location: ' + shorten(location || 'Dataset root', 180));
-  if (description) {
-    const sources = [
-      ...new Set(
-        description.evidence.map((source) => {
-          const name = vscode.Uri.parse(source.sourceUri).path.split('/').at(-1)!;
-          return name + (source.line ? ', line ' + source.line : '');
-        }),
-      ),
-    ];
-    for (const source of sources) {
-      tooltip.appendMarkdown('\n\n');
-      tooltip.appendText('Source: ' + shorten(source, 180));
-    }
-  }
-  tooltip.appendMarkdown('\n\n');
-  tooltip.appendText('Show Source Details for full paths and provenance.');
-  // appendText uses nonbreaking spaces; ordinary spaces keep descriptions naturally wrappable.
-  tooltip.value = tooltip.value.replace(/&nbsp;/g, ' ');
-  return tooltip;
 }

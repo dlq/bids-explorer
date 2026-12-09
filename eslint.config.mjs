@@ -20,11 +20,40 @@ export default tseslint.config(
     },
   },
   {
+    files: [
+      'src/core/**/*.ts',
+      'src/webview/viewerState.ts',
+      'src/webview/voxelSignal.ts',
+      'src/webview/niivueNavigation.ts',
+    ],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'navigator',
+        'localStorage',
+        'sessionStorage',
+      ],
+    },
+  },
+  {
     files: ['src/webview/**/*.ts'],
     languageOptions: {
       parserOptions: {
         projectService: false,
         project: './tsconfig.webview.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+  {
+    files: ['prototype/web/**/*.ts'],
+    extends: [...tseslint.configs.recommendedTypeChecked],
+    languageOptions: {
+      parserOptions: {
+        projectService: false,
+        project: './prototype/tsconfig.json',
         tsconfigRootDir: import.meta.dirname,
       },
     },

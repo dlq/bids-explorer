@@ -1,147 +1,101 @@
 # Development guide
 
-This is contributor documentation for BIDS Explorer. The root [README.md](../README.md) describes what users can actually do today. Commands below run from the repository root.
+Start with [Your first code contribution](FIRST_CONTRIBUTION.md) for a synthetic example and focused test. Use the [code map](CODE_MAP.md) to find a feature and its tests, and [contract examples](CONTRACTS.md) for source identity, revisions, coverage and cancellation. Commands here run from the repository root.
 
 ## Project context
 
-1. Read [PROJECT.md](../PROJECT.md) for scope and decisions.
-2. Read [RESEARCH.md](../RESEARCH.md) for exploration, options, lessons and source/test/sample references.
-3. Read [PLANS.md](../PLANS.md) for direction and release themes, then the linked issue for acceptance criteria.
-4. Consult the [benchmark snapshot](evidence/niivue-vscode/REPORT.md) and its [provenance note](evidence/niivue-vscode/SNAPSHOT.md).
+Read [PROJECT.md](../PROJECT.md) for scope and invariants. Before feature work, consult its issue, [PLANS.md](../PLANS.md) and relevant [research](../RESEARCH.md). Historical benchmark and milestone records are reference material, not the starting tutorial.
 
-Display name: **BIDS Explorer**; package/directory: `bids-explorer`; commands/settings namespace: `bidsExplorer`. Workspace settings include declared collection roots and optional participant/session label columns.
-
-The repository includes a TypeScript workspace extension, a read-only directory browser, gradient and literal dataset-description previews, explicit selected-file JSON inheritance/DWI companion reports, bounded participant/session/scan tables and dictionaries, and build/test tooling. Directory registration and browsing are implemented. ZIP and tar browsing reuse completed inventories across reloads. Participant derivative branches and BIDS Availability support explicit links between registered raw and derivative datasets. SquashFS availability snapshots persist on the workspace host. ZIP/loose sources now share logical subject/session navigation, with original entries retained in `logical.sources`. ZIP inventory inspection and saved ZIP and tar placements are implemented; see [ZIP development notes](ZIP.md). Large public samples live outside this checkout as documented in TEST_DATA.md; Strata remains a separate reference project. Local-only SSH test locations are in ignored `.local/strata-test-context.json`; read them only for an authorized test task.
-
-## Target requirements
-
-Use the [development and operational requirements](REQUIREMENTS.md) to choose extension, shared-code, web or portal setup and checks. Extension contributors do not need BrainBrowser or CBRAIN. Shared behavior changes also need the web provider/browser evidence on the research branch; `npm run check` alone does not execute those tests. Target-specific web and portal commands remain in their own guides.
+Display name: **BIDS Explorer**; package: `bids-explorer`; command/settings namespace: `bidsExplorer`. Dataset exploration is read-only. Keep data, caches and credentials outside Git; read ignored machine-specific test context only for an authorized test.
 
 ## Prerequisites and setup
 
-Install Node.js 22.23.4 (the version in `.nvmrc`; with nvm, run `nvm install` and `nvm use`) and VS Code 1.96 or newer. Then:
+Install the Node version in [.nvmrc](../.nvmrc) and desktop VS Code 1.96 or newer. With nvm, run `nvm install` and `nvm use`. Then:
 
 ```sh
 npm ci
-npm run check             # Includes enforced unit coverage
+npm run check
 ```
 
-Open this folder in VS Code and press **F5** (`Run BIDS Explorer`). The compound watch task compiles host TypeScript and browser ES modules in parallel, then an Extension Development Host opens the small synthetic workspace. Expand **BIDS** in the Explorer sidebar. The synthetic BIDS workspace should appear automatically, without invoking Add Dataset. Open another dataset as a workspace folder to exercise automatic recognition, or use **BIDS Explorer: Add Dataset** for an external/noncanonical directory. Expand participant/session/modality folders, open a JSON file, inspect Source Details, refresh one branch and remove its registration. These actions must not alter dataset contents. Stop debugging to close the development host.
+Open the checkout in VS Code and press **F5 → Run BIDS Explorer**. The watch tasks compile host TypeScript and browser modules, then open an Extension Development Host on the synthetic study. Expand **BIDS**, open its JSON metadata and try branch refresh. Stop debugging to close that window. Source files must remain unchanged.
 
-```sh
-npm run test:integration  # Downloads VS Code 1.96 and runs extension-host tests
-npm run package           # Creates dist/bids-explorer-<version>.vsix
-```
+Install the workspace's recommended Prettier and ESLint extensions for formatting and fixes on explicit save. No Git hooks are required.
 
-Packaging rebuilds `out/` from scratch, includes the NiiVue ESM bundle used by the viewer, and runs `test:package` against the produced VSIX. Source files, alternate NiiVue builds, test output and local release artifacts stay out of the VSIX.
+## Target requirements
 
-The integration runner needs network access on its first run and a graphical session (CI uses Xvfb). The test configuration uses disposable user-data and extension directories so ordinary VS Code windows can stay open. Install the VSIX using **Extensions: Install from VSIX**. The manifest uses the confirmed Marketplace publisher `MCIN-dlq`. The [Marketplace workflow](PUBLISHING.md) uses its configured OIDC trust policy for explicitly authorized extension releases. Packaging includes the MIT license and checks for it. The [initial CodeQL review](CODEQL_REVIEW.md) is complete; later publication still requires an explicitly authorized release.
+Extension contributors do not need BrainBrowser, CBRAIN or a separate web server. Shared behavior changes also need affected web/provider tests and browser evidence from the same checkout. The [requirements matrix](REQUIREMENTS.md#verification-by-change-scope) defines checks for extension, shared, web and portal work; `npm run check` alone does not run provider/browser/portal tests.
 
-The host and browser builds use `tsconfig.json` and `tsconfig.webview.json`. The portable gradient model and metadata message types are shared without a separate bundler; the built-in image viewer uses the packaged NiiVue library. Type-only metadata/snapshot/revision contracts are `.d.ts` modules, keeping Node IO/parsing out of browser imports. `npm run build` and `npm run typecheck` cover both; F5 starts `watch:host` and `watch:webview`. The packaged preview loads its ESM entry and model from `out/browser/`, with styles in `media/`. The metadata entry is `out/browser/webview/metadataClient.js` and the table entry is `out/browser/webview/tableClient.js`; parsing runs on the host, using the shared bounded text reader and a lossless field scanner. Selected-file syntax/resource checks do not invoke a BIDS validator.
+Use the [web guide](../prototype/README.md) or [CBRAIN guide](../prototype/cbrain/README.md) for those targets. Optional renderer assets and portal dependencies stay out of the extension setup and VSIX.
 
-To test an existing VS Code installation, set `BIDS_EXPLORER_TEST_VSCODE_PATH` to its absolute executable path before running `npm run test:integration`. This was used for current macOS VS Code, whose executable is named `Code` rather than the test downloader’s assumed `Electron`. The default still tests 1.96.0.
+## Build and focused checks
+
+| Command                    | Purpose                                                                   |
+| -------------------------- | ------------------------------------------------------------------------- |
+| `npm run build`            | Compile host code and webview ES modules.                                 |
+| `npm run typecheck`        | Check host, webview and prototype TypeScript without emitting files.      |
+| `npm run test:boundaries`  | Check shared/host/UI/component import rules.                              |
+| `npm run check`            | Check formatting, types, imports, lint and per-file unit coverage.        |
+| `npm run test:integration` | Run real VS Code extension-host tests; defaults to 1.96.0.                |
+| `npm run test:prototype`   | Build and test shared/browser provider behavior.                          |
+| `npm run package`          | Rebuild `out/`, produce the manifest-named VSIX and inspect its contents. |
+
+For one unit suite, build first and run `node --test out/test/unit/treeDescriptions.test.js`, substituting the appropriate compiled test. Edit `src/`, never generated `out/` files. Packaging rebuilds output; do not run it while another test is using that output.
+
+Integration tests need a graphical session and network access for the first VS Code download. They use disposable profiles and close their windows afterward. To use an existing installation, set `BIDS_EXPLORER_TEST_VSCODE_PATH` to its absolute executable path before running the command. CI uses Xvfb on Linux and tests minimum/current stable VS Code. Set `BIDS_EXPLORER_TEST_SOFTWARE_WEBGL=1` only for trusted test content on GPU-less runners; it enables software WebGL in the disposable host, not normal extension use.
 
 ## Architecture and remote development
 
-- `src/extension.ts`: activation, commands and disposable ownership.
-- `src/core/`: VS Code-independent dataset models, parsers and resource identity. Only the verified portable subset is shared with browser builds; some helpers use Node APIs.
-- `src/sources/`: workspace-host readers, archive adapters and caches.
-- `src/ui/`: extension-host tree providers, commands' presentation helpers and webview panel lifecycle.
-- `src/webview/`: browser-side preview scripts. The browser build emits these and their shared modules into `out/browser/`.
-- `media/`: packaged styles and icons.
-- `src/test/unit/`: fast tests independent of VS Code.
-- `src/test/integration/`: tests inside a real VS Code extension host.
-- `test/fixtures/`: tiny synthetic metadata only; no private or real imaging data.
+- `src/extension.ts` owns activation, command wiring and disposal.
+- `src/core/` holds dataset models, interpretation and identity. Some helpers use Node APIs; only the declared subset is browser-portable.
+- `src/sources/` owns workspace-host reads, archive adapters and caches.
+- `src/ui/` owns native tree/panel lifecycle; `src/webview/` owns browser controls and drawing. Webview modules emit under `out/browser/`; styles/icons are in `media/`.
+- `src/test/unit/`, `src/test/integration/` and small synthetic fixtures supply the test layers. Public data are opt-in; see [test data](TEST_DATA.md).
 
-Use lower camel case for TypeScript module filenames and variables, PascalCase for classes and types, and `*.test.ts` for test suites. Name host modules for the role they own, such as `datasetTreeProvider.ts`, and browser entry points for the preview they render, such as `metadataClient.ts`. Use `bidsExplorer.<action>` for command IDs and keep registered IDs aligned with the manifest.
+Use lower camel case for module filenames/variables, PascalCase for types/classes and `*.test.ts` for tests. Browser entry points use names such as `metadataClient.ts`; helpers name their responsibility. Keep `bidsExplorer.<action>` IDs aligned with the manifest.
 
-For using an installed extension on a server, see the [Remote SSH walkthrough](REMOTE_SSH.md). The following describes development.
+The tree provider owns loading, cached rows, parents and cancellation; `treeItems.ts` formats rows and `treeElements.ts` defines their contracts. For EEG, `recordingClient.ts` owns controls/messages and `recordingPlot.ts` draws supplied traces. See the [code map](CODE_MAP.md) for other flows.
 
-The manifest uses `extensionKind: ["workspace"]`. In a Remote SSH window, the extension runs on the remote workspace host. To develop there, open a checkout on the remote host with Remote SSH, install Node/dependencies there, and use the same F5 workflow. The runtime does not initiate SSH connections. Verify the execution location with **Developer: Show Running Extensions**.
+`module-boundaries.json` declares shared modules and drives prototype staging. Static dependency tests reject forbidden cross-layer and browser-to-host imports. Type-only `.d.ts` contracts emit no runtime code. The [modularization plan](MODULARIZATION.md) proposes future moves; a `src/shared` directory has not been created.
 
-The directory, ZIP and tar adapters, and the SquashFS adapter, must preserve source URI/member identity separately from logical BIDS paths, report partial coverage, support cancellation and publish bounded background results. The directory source uses asynchronous filesystem IO and cooperative batched ordering on the workspace host. ZIP central-directory indexing uses bundled `yauzl` and its dependency `pend` on the workspace host. ArchiveDirectorySource owns physical ZIP/tar inventories and placements; LogicalDirectorySource projects those sources and SquashFS streams into the dataset tree. The physical archive adapter indexes only expanded containers and retains physical source choices beneath the logical tree. Selected MRI extraction uses a private workspace-host cache with bounded streaming and CRC/revision checks; dedicated indexing workers remain future work. Archive text has read-only `bids-zip`, `bids-tar` and `bids-squashfs` content providers and uses the existing packaged preview clients. The [tar reader](TAR.md) uses bounded sequential streams. See [ZIP development notes](ZIP.md) for supported methods, limits and cache lifetime. Archive access requires no external Python, tar or unsquashfs installation. Keep indexes and image caches in VS Code-provided storage outside the checkout. The standalone NiiVue extension is an optional editor choice; the built-in viewer uses the bundled library.
-
-The configured CI workflow runs formatting, type checking, linting, unit coverage, extension-host tests, security checks and VSIX packaging on Linux. Hosted CI has passed on both minimum and current stable VS Code; publishing runs repeat both versions. Repeat the synthetic archive, cancellation and coverage checks when changing adapters. The [compatibility matrix](COMPATIBILITY.md) separates installed-package checks from real Remote SSH and scale observations.
+The extension has `extensionKind: ["workspace"]`: Remote SSH runs its readers beside the data using VS Code's connection. For remote development, open a checkout through Remote SSH and use the same setup/F5 workflow there. Check **Developer: Show Running Extensions** for the execution host. End-user instructions are in the [Remote SSH walkthrough](REMOTE_SSH.md).
 
 ### VS Code integration conventions
 
-Reviewed against Microsoft’s extension guidance on November 8, 2026:
+Use native tree/command/settings contributions for navigation and webviews for images, tables and metadata. Keep visible labels, theme tokens, keyboard access and source-bound actions consistent.
 
-- Use the native Tree View and command/configuration contributions for navigation. Webviews handle imaging, structured metadata and interactive tables; they do not replace ordinary Settings or File Explorer. Keep theme tokens, keyboard controls and accessible labels consistent with the [webview UX guidance](https://code.visualstudio.com/api/ux-guidelines/webviews).
-- Keep activation registration synchronous and discovery asynchronous/bounded. [`onStartupFinished`](https://code.visualstudio.com/api/references/activation-events#onstartupfinished) is intentional: declared collection roots need recognition even without a descriptor. Command/view contributions also activate the extension automatically on supported VS Code versions. Do not replace recognition with recursive startup indexing.
-- Run Node readers in the workspace host. Use `storageUri`/`globalStorageUri` for private caches and `asWebviewUri` for client resources. Node filesystem IO is appropriate for the explicitly supported ordinary `file:` sources; it does not establish virtual-workspace support. Follow [remote-extension guidance](https://code.visualstudio.com/api/advanced-topics/remote-extensions).
-- Own commands, providers and managers through `context.subscriptions`; own standalone panels through `WebviewPanelStore`, removing closed panels and immediately closing late arrivals after disposal. Closing Availability cancels its scan. Keep cancellation wired through every read.
-- Require explicit [Workspace Trust capability explanations](https://code.visualstudio.com/api/extension-guides/workspace-trust) in `package.nls.json`. Keep declared unsupported modes accurate rather than advertising untested virtual/browser support. Packaging tests check the localized explanations are present.
-- Use restricted local resource roots, CSP, packaged scripts and source-bound message actions. Only the image viewer retains hidden context: restoring a decoded 4D image and WebGL resources is expensive. Other previews use host snapshots/client state. The [webview guide](https://code.visualstudio.com/api/extension-guides/webview) prefers state restoration where feasible and warns about retained-context memory cost; large-image profiling remains scoped separately.
+Keep activation registration synchronous and discovery asynchronous/bounded. `onStartupFinished` supports declared roots; automatic descriptor recognition must stay shallow. Own subscriptions/managers through `context.subscriptions` and panels through their existing stores; cancel work on disposal and reject late results.
 
-The host currently ships separate TypeScript-emitted modules. Microsoft [recommends bundling](https://code.visualstudio.com/api/working-with-extensions/bundling-extension) to reduce module loading overhead. [Issue #32](https://github.com/dlq/bids-explorer/issues/32) tracks activation measurements and evaluation of a production host bundle; no timing regression or bundle speedup has been established. The built-in image view currently uses a supported WebviewPanel, not a registered custom editor; native editor associations and reload restoration would be a separate product change using the [read-only custom editor API](https://code.visualstudio.com/api/extension-guides/custom-editors).
+Use VS Code storage for private caches, restricted webview resource roots, CSP and packaged scripts. Keep unsupported Workspace Trust/virtual-workspace capabilities accurate. The image viewer uses a supported WebviewPanel and packaged NiiVue; custom-editor associations and renderer plugins are separate work. [Requirements](REQUIREMENTS.md) and [security policy](../SECURITY.md) define the full boundaries.
 
-### Dependency audit
-
-The November 8, 2026 security maintenance update resolves the previous development-tool findings with reviewed updates and overrides for `serialize-javascript`, `minimatch`, `glob` and `diff`. A clean installation reports zero npm audit findings, including development dependencies. These overrides select patched major versions for tooling whose upstream dependency ranges still include vulnerable versions; remove them when upstream ranges support the patched versions. Verify the lint/coverage tools, both VS Code integration versions, failure-diff reporting and VSIX packaging when changing these overrides. Do not apply `npm audit fix --force`, which may propose incompatible tool downgrades.
-
-The published Linux 1.0.1/1.0.2 packages contained an unused optional Rollup platform package, recorded in the release evidence. Current packaging explicitly excludes those native build bindings; `npm run package` runs artifact-contract tests to prevent their return and verify required runtime assets. Earlier release evidence retains its historical audit snapshots.
+The host remains unbundled. The [80-launch comparison](../RESEARCH.md#extension-host-startup--november-12-2026) found only small code-load savings and mixed discovery results, so [#32](https://github.com/dlq/bids-explorer/issues/32) did not justify a bundling release. Revisit from measurements rather than assuming a regression.
 
 ### Persistent archive inventories
 
-ZIP and tar tree browsing stores completed member inventories in `archive-inventories-v1` under the extension workspace storage directory on the workspace host. A source URI and its device, inode, size, modification time and change time must still match before an inventory can be reused. Refresh drops in-memory branch data and checks the source again. A missing or unreadable source cannot be browsed from this cache.
-
-The cache uses 64 slots of at most 4 MiB each. Sources mapping to the same slot replace the prior entry. Incompatible, oversized or unreadable entries are treated as cache misses. Writes use a private temporary file and publish by rename. The inventory stores member names and metadata. MRI payloads use the separate extracted image cache. SquashFS browsing continues to read bounded directory pages directly from the source.
-
-A local restart probe used separate processes for the cold read, warm read and a same-size ZIP replacement. The warm process reused both the ZIP and gzip tar inventories. The replacement invalidated only the ZIP. A separate regression cancels a write before publication and verifies that the previous inventory remains readable and the temporary file is removed.
-
-The same cold, warm and replacement sequence passed in separate SSH sessions on Rorqual using a synthetic ZIP and gzip tar. VS Code Remote SSH created both inventories in remote workspace storage. After closing the remote connection, we reopened the same synthetic workspace in a fresh development host. BIDS Explorer listed both archives' members again, and both inventory files retained their inode and modification time. The reconnect used the authenticated SSH session established through VS Code's Duo prompt. A separate worker interruption test verified retry and cleanup after abrupt process termination. [0.6.0 validation](MILESTONE_0.6.0.md)
-
-## Testing expectations
-
-See [TESTING.md](../TESTING.md) for coverage thresholds, test layers and feature acceptance expectations. Run `npm run check` and `npm run test:integration` before submitting behavior changes.
+ZIP/tar inventories use private workspace-host storage, revision/read-access checks and atomic publication. The cache has 64 slots of up to 4 MiB each; a changed, inaccessible or incompatible source is a miss. MRI payloads use a separate extracted-image cache. See [ZIP storage and reader details](ZIP.md), [SquashFS](SQUASHFS.md) and [0.6.0 validation](MILESTONE_0.6.0.md) for limits and historical reconnect evidence.
 
 ## Formatting and linting
 
-Install the workspace's recommended Prettier and ESLint extensions. Workspace settings enable format on save and ESLint fixes on explicit save. Prettier owns formatting; ESLint checks code correctness, including TypeScript rules that detect unhandled promises. `.editorconfig` defines whitespace defaults.
-
 ```sh
-npm run format        # Format source, configuration and documentation
-npm run format:check  # Check formatting without changing files
-npm run lint          # Type-aware ESLint checks; warnings fail
-npm run lint:fix      # Apply available ESLint fixes
-npm run check         # Formatting, types, linting and unit coverage
+npm run format
+npm run format:check
+npm run lint
+npm run lint:fix
 ```
 
-CI runs the same checks. Generated output, caches, local state and imported benchmark evidence are excluded from formatting. No Git hooks are required; run checks before committing.
+Prettier owns formatting; type-aware ESLint checks correctness, including unhandled promises. Generated output, local state and imported evidence are excluded. Preserve imported benchmark evidence verbatim.
 
-## Security checks
+## Testing and security
 
-Run `npm run security` (requires uv) and `npm audit --audit-level=high` alongside `npm run check`. See [SECURITY.md](../SECURITY.md) for the pinned Semgrep setup, rule limitations, dependency checks and GitHub setup steps.
+Behavior changes need meaningful regression cases, `npm run check`, applicable integration checks, `npm run security` and `npm audit --audit-level=high`. Security checks require [uv and pinned Semgrep](../SECURITY.md#development-checks). Use [TESTING.md](../TESTING.md) for coverage/exclusions and [the change-scope matrix](REQUIREMENTS.md#verification-by-change-scope) for additional targets. Explain checks you could not run in the PR.
 
-## Versioning
-
-`package.json` and the lockfile are authoritative for the extension version. [PLANS.md](../PLANS.md) records release themes and linked work items; [VERSIONING.md](../VERSIONING.md) defines release conventions. Derive VSIX filenames and release tags from the manifest. Web research builds and portal artifacts have separate distribution requirements and do not authorize an extension version bump. Ordinary development stays in the changelog's Unreleased section until an actual release is prepared.
-
-## Public dataset smoke tests
-
-See [TEST_DATA.md](TEST_DATA.md) for the downloaded ds000003 anatomical subset and full ds000114 public inventory, provenance, verification and opt-in test boundaries. Both are outside the repository and are not used by ordinary automated tests. The local source adapter has been smoke-tested against both; see [LOCAL_BROWSER_TESTING.md](LOCAL_BROWSER_TESTING.md).
-
-See [0.7.0 release observations](MILESTONE_0.7.0.md) for the Rorqual availability and cache measurements.
-
-Tree descriptions use a VS Code-independent bounded work queue and source-backed JSON/table selectors. The extension passes a loader to the tree provider; getTreeItem never awaits metadata. Native tree-change events update individual entries after publication. Participant/session column settings are resource-scoped and default to empty. Source Details includes description snapshots/provenance. New metadata sources must retain ambiguity rules, bounds, cancellation and refresh/generation checks; shared/persistent metadata caching and large/SSH throughput remain future work.
-
-History and the inherited-metadata inspector use `DocumentPreviewManager` with `out/browser/webview/documentClient.js`. The host supplies bounded records and captured source/action choices; the browser only renders text and dispatches fixed actions. The history parser and inherited-gradient source resolver remain VS Code-independent and unit-tested. Reload failures retain prior snapshots. Release observations and limitations live in [MILESTONE_0.2.0.md](MILESTONE_0.2.0.md).
-
-## Usability checks
-
-Use synthetic studies for keyboard and theme checks. Verify the installed package as well as development-host behavior, particularly around Workspace Trust. Exercise light, dark and high-contrast themes. Check the rendered page, accessible names, table headers, keyboard focus and filter/paging results. A successful accessibility-tree inspection does not establish spoken screen-reader usability.
-
-The [usability record](USABILITY.md) lists checked workflows and the limits of the sampled usability evidence. Keep user instructions in the README and Explorer reference, with study terminology and exact visible action labels.
-
-See [Publishing](PUBLISHING.md) for CodeQL, Dependabot and tagged-release Marketplace automation.
+Use synthetic studies for keyboard, theme and accessibility checks. A DOM/accessibility-tree assertion does not establish spoken screen-reader usability. The [usability record](USABILITY.md) and [compatibility record](COMPATIBILITY.md) distinguish checked workflows, installed packages, remote tests and remaining limits.
 
 ## Dependency updates
 
-Dependabot groups development-tool minor/patch updates and routine action minor/patch updates separately. Major toolchain changes and production-library changes remain individual reviews; there is no blanket auto-merge. Keep `@types/vscode` at the minimum supported API version (`1.96.0`) until `engines.vscode` is deliberately raised, and keep Node types on the selected Node 22 toolchain. TypeScript versions `>=6.1.0` are temporarily excluded because the current `typescript-eslint` peer range ends below 6.1; revise that exclusion alongside a compatible parser/toolchain.
+Dependabot groups routine development-tool and action updates; production-library and major updates need separate review. Keep `@types/vscode` aligned with the minimum API version, Node types on the chosen build toolchain, and TypeScript within the parser's supported range. Current constraints are in [.github/dependabot.yml](../.github/dependabot.yml).
 
-The reviewed maintenance update uses the official v7 checkout, setup-node, setup-python and upload-artifact actions, pinned to commit SHAs, and updates `@vscode/test-cli` from 0.0.12 to 0.0.15 (Node 22 or newer). A subsequent security maintenance review updates TypeScript to 6, ESLint to 10, c8 to 12 and test-electron to 3, with both CodeQL action steps pinned to the same reviewed revision. The host TypeScript configuration explicitly loads Node and Mocha ambient types; the browser configuration keeps `types: []`. Require clean installation, coverage, integration, security, packaging and hosted CodeQL/CI before merging.
+Review overrides before removing or changing them; run clean installation, checks, security, packaging and minimum/current integration for tooling changes. Require appropriate hosted CI/CodeQL results. Do not use `npm audit fix --force` as a shortcut around compatibility review. Packaging excludes unused native build bindings and web/portal assets.
 
-CI runs the minimum supported VS Code 1.96 and current stable on Linux, alongside quality/package and security jobs. The aggregate `check` status requires quality and both integration jobs to succeed. Separate coverage artifacts identify each version. Publishing verification also runs both versions.
+## Versioning
 
-Headless CI sets `BIDS_EXPLORER_TEST_SOFTWARE_WEBGL=1` to launch only the disposable test host with Chromium’s [SwiftShader WebGL flags](https://chromium.googlesource.com/chromium/src/+/main/docs/gpu/swiftshader.md). This explicit software-rendering opt-in is for trusted test content on GPU-less runners; it does not change the installed extension or normal VS Code launches.
+Use [CONTRIBUTING.md](../CONTRIBUTING.md) for review expectations, [VERSIONING.md](../VERSIONING.md) for version rules and [Publishing](PUBLISHING.md) for distribution. Routine changes stay under Unreleased; a documentation push, development VSIX or web build does not authorize a release.

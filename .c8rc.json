@@ -2,7 +2,15 @@
   "all": true,
   "src": ["out"],
   "include": ["out/**/*.js"],
-  "exclude": ["out/test/**", "out/ui/**", "out/webview/**", "out/extension.js", "out/browser/**"],
+  "exclude": [
+    "out/test/**",
+    "out/ui/**",
+    "out/webview/*Client.js",
+    "out/webview/niivueNavigation.js",
+    "out/webview/recordingPlot.js",
+    "out/extension.js",
+    "out/browser/**"
+  ],
   "reporter": ["text", "html", "lcov"],
   "reports-dir": "coverage/unit",
   "check-coverage": true,

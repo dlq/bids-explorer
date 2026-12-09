@@ -11,6 +11,7 @@ The BIDS sidebar section is a logical study view. Administrative and unfamiliar 
 ## Implemented core
 
 - Read-only local and Remote SSH browsing of directories, supported ZIP and POSIX ustar/gzip tarballs, and SquashFS 4.0 uncompressed/gzip blocks. Format limits are explicit.
+- Recorded IntendedFor/B0 field-map navigation with exact source choices and revision checks; VFA/IRT1/MTR acquisition collections with shared and variant metadata.
 - Logical participant/session/modality and derivative navigation, declared archive/shard overlays, saved ZIP/tar placements, original source choices and cross-source selected-file metadata inspection.
 - Bounded JSON, table, gradient and CHANGES previews; source-backed tree descriptions and acquisition metadata. Preview capabilities differ by file family and source; see the reference.
 - Participant availability filtering/paging, explicitly linked raw/derivative datasets and persistent SquashFS availability snapshots. ZIP/tar inventories persist; ordinary directory listings and description snapshots remain in memory.
@@ -27,7 +28,7 @@ Keep physical host/container/member identity separate from logical BIDS paths an
 
 Keep indexing, merging, summaries and table parsing off the UI path, with bounds, cancellation and useful partial results. Archive images use checked selected-member extraction and private storage with shared-window lifetime protection. Use the existing VS Code Remote SSH connection and workspace-host readers rather than a second SSH transport. Keep large data, caches and credentials outside Git; read ignored machine-specific test context only for an authorized test.
 
-BIDS Explorer owns navigation, metadata, relationships and image streaming; NiiVue supplies rendering. Use documented integration points. Private webview/Preact probes in the benchmark are historical instrumentation, not a production API. Optional plugins, derivative overlays, broader relationships, large-table work and explicit validation remain future directions, with scoped issues linked from PLANS.md.
+BIDS Explorer owns navigation, metadata, relationships and image streaming; NiiVue supplies rendering. Use documented integration points. Private webview/Preact probes in the benchmark are historical instrumentation, not a production API. Optional plugins, derivative overlays, broader relationships, large event tables and explicit validation remain future directions, with scoped issues linked from PLANS.md. Large participant tables already have bounded paging and filtering.
 
 ## Shared development and target boundaries
 
@@ -38,6 +39,7 @@ The extension and web research builds share selected BIDS interpretation, projec
 - [PLANS.md](PLANS.md): direction, priorities, release themes and links to GitHub work items.
 - [RESEARCH.md](RESEARCH.md): findings, options, historical measurements and reference locations.
 - [Development guide](docs/DEVELOPMENT.md), [testing](TESTING.md) and [security](SECURITY.md): contributor setup and required checks.
+- [First contribution](docs/FIRST_CONTRIBUTION.md), [code map](docs/CODE_MAP.md) and [contract examples](docs/CONTRACTS.md): a short entry path into the implementation.
 - [CHANGELOG.md](CHANGELOG.md) and [milestone records](PLANS.md#completed-milestones-and-evidence): shipped changes and validation history.
 - [VERSIONING.md](VERSIONING.md) and [publishing](docs/PUBLISHING.md): version source, authorized releases and distribution.
 

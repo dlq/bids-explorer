@@ -102,7 +102,7 @@ The built-in NIfTI viewer reads the selected loose file or a verified extracted 
 
 The native Image view receives selected-image state through the extension host and renders dataset text using text nodes. Its script/style roots are packaged resources and its CSP denies network access. Per-image tokens reject stale sidebar actions after image selection changes. Source actions select host-held entries by checked index; sidebar messages cannot supply a URI. Renderer controls accept fixed actions, finite ordered intensity limits, valid loaded-frame indices and allowlisted layouts/colour maps. Closing a viewer cancels its sidebar metadata read.
 
-## Recording previews (Unreleased)
+## Recording previews
 
 EDF summaries run on the workspace host, retain at most a 262,400-byte technical header (1,024 signals), and omit patient/recording identification fields and dates. Loose reads use no-follow ordinary-file handles and before/after descriptor/path revision checks. Archive prefixes preserve ordinal/inode identity and source revision checks. ZIP bounds encoded member input to 16 MiB and may decompress a stream block beyond the requested prefix; SquashFS decodes only required blocks/fragments. Tar prefix scans bound both encoded and decoded work to 16 MiB. No whole recording extraction, new recording cache or waveform transfer is involved.
 

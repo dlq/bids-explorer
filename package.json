@@ -2,7 +2,7 @@
   "name": "bids-explorer",
   "displayName": "BIDS Explorer",
   "description": "Explore BIDS studies, NIfTI images and EDF EEG recordings locally or over SSH.",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "publisher": "MCIN-dlq",
   "icon": "media/icon.png",
   "private": true,
@@ -105,6 +105,11 @@
       {
         "command": "bidsExplorer.clearImageCache",
         "title": "BIDS Explorer: Clear Extracted Image Cache"
+      },
+      {
+        "command": "bidsExplorer.showFieldmapLinks",
+        "title": "Show Field-map Links",
+        "category": "BIDS Explorer"
       }
     ],
     "views": {
@@ -212,6 +217,11 @@
           "command": "bidsExplorer.previewHistory",
           "when": "view == bidsExplorer.datasets && viewItem == history",
           "group": "navigation"
+        },
+        {
+          "command": "bidsExplorer.showFieldmapLinks",
+          "when": "view == bidsExplorer.datasets && (viewItem == file || viewItem == archiveImage) && resourceFilename =~ /\\.nii(\\.gz)?$/",
+          "group": "navigation"
         }
       ],
       "explorer/context": [
@@ -282,7 +292,7 @@
           "default": "",
           "maxLength": 200,
           "scope": "resource",
-          "description": "Column in the participant’s sessions.tsv file to show next to session IDs. Leave blank to show the standard labels. A value appears when the session row and column are unique."
+          "description": "Column in the participant\u2019s sessions.tsv file to show next to session IDs. Leave blank to show the standard labels. A value appears when the session row and column are unique."
         },
         "bidsExplorer.derivativeDatasets": {
           "type": "object",
@@ -371,7 +381,7 @@
     "lint": "eslint . --max-warnings 0",
     "test": "npm run build && node --test out/test/unit/*.test.js",
     "test:integration": "npm run build && vscode-test --coverage",
-    "check": "npm run format:check && npm run typecheck && npm run lint && npm run test:coverage",
+    "check": "npm run format:check && npm run typecheck && npm run test:boundaries && npm run lint && npm run test:coverage",
     "vscode:prepublish": "node -e \"require('node:fs').rmSync('out', { recursive: true, force: true })\" && npm run build",
     "package": "node -e \"require('node:fs').mkdirSync('dist', { recursive: true })\" && vsce package --out dist/ && npm run test:package",
     "test:package": "node --test out/test/package.test.js",
@@ -383,7 +393,8 @@
     "security:rules": "uvx --python 3.12 --from semgrep==1.183.0 semgrep scan --test --config .semgrep/processes.yaml --metrics=off --disable-version-check test/security/processes.ts",
     "security": "npm run security:rules && npm run security:scan",
     "watch:host": "tsc -watch -p .",
-    "watch:webview": "tsc -watch -p tsconfig.webview.json"
+    "watch:webview": "tsc -watch -p tsconfig.webview.json",
+    "test:boundaries": "node --test test/moduleBoundaries.test.mjs"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.0",

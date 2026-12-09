@@ -1,6 +1,6 @@
 # Explorer reference
 
-See [the five-minute walkthrough](QUICKSTART.md) for everyday browsing. This reference covers advanced settings, preview limits and source behavior.
+See [the five-minute walkthrough](QUICKSTART.md) for everyday browsing. This reference covers advanced settings, preview limits and source behavior for the 1.6.0 extension.
 
 ## Logical file labels
 
@@ -23,6 +23,26 @@ SquashFS metadata participates when the inspected logical ancestors are complete
 Metadata and other file entries precede subtrees at every logical level, including within participants, sessions and modalities. Expandable acquisitions count as subtrees, and grouped shard metadata counts as metadata. Semantic and numeric sorting applies within each section.
 
 Participant expansion performs bounded discovery of matched derivative pipelines and one shallow listing per matched participant. It does not read acquisition files or recursively index sessions. The result is cached for the window until refresh or link changes. Cancellation and partial listings remain visible; derivative sources beyond an uninspected page are not assumed absent. The dataset-level derivative tree retains its ordinary source/paging navigation.
+
+### Flip-angle, inversion and MT collections
+
+The Anatomical branch recognizes **Variable flip angle** (`VFA`), **Inversion recovery T1** (`IRT1`) and **Magnetization transfer ratio** (`MTR`) scans. Two or more otherwise matching sibling images can form an expandable collection:
+
+- **Variable flip angle** → **Shared JSON**, **Flip angle index 02**, **Flip angle index 10**.
+- **Inversion recovery T1** → **Inversion index 01**, **Inversion index 02**.
+- **Magnetization transfer ratio** → **MT off**, **MT on**.
+
+Shared JSON is shown when present. Expand a variant for **Image**, **Acquisition metadata** and its matching **Original JSON**, if present. Opening the image uses the usual viewer. Original filenames and source locations remain in tooltips and source details. Flip and inversion indices retain their spelling and leading zeros: an index is not an angle in degrees or a time in seconds. Inspect acquisition metadata for recorded measurements.
+
+Different echoes, magnitude/phase parts, runs, tasks, acquisitions, spaces, sessions and pipelines remain separate. Duplicate or conflicting image variants stay individually accessible, and incomplete listings stay flat. Missing sidecars do not hide an image. Grouping does not establish that a mapping protocol is complete or usable, or change the metadata inspector's existing ambiguity rules. MTS, MPM, MP2RAGE and other multi-axis collection groupings are not included in this first slice.
+
+## Recorded field-map links
+
+Right-click a NIfTI acquisition or its **Image** child and choose **Show Field-map Links**. The first list shows the recorded `IntendedFor`, `B0FieldIdentifier` and `B0FieldSource` references, their metadata sources and whether the check is complete. Select a relationship, then choose the exact scan source to open it with your configured image viewer. Several images can legitimately share a B0 group; duplicate logical paths retain separate source choices.
+
+`IntendedFor` follows current-dataset `bids::` paths and older participant-relative paths. B0 identifiers are matched within the same participant and dataset, across sessions. External named datasets are not followed automatically. These are recorded relationships, not evidence that images are aligned or suitable for correction; no processing runs and no metadata is rewritten.
+
+Checking is cancellable and reads metadata on the workspace host, including supported archives. It checks at most 512 participant scans and 2,048 directory listings, including metadata inheritance walks, without chasing more pages. **Unchecked** means additional scope remains; **Missing** means no exact match in a completely checked scope. Known matches remain available when coverage is incomplete. Refresh and retry if a source changes while choosing: revisions are rechecked before the image opens.
 
 ## Keyboard navigation
 
@@ -98,9 +118,9 @@ This is a selected-file snapshot: no inherited values, missing-field defaults, d
 
 ## EDF recording previews
 
-In the development build, select an `.edf` recording in **BIDS** to open a bounded waveform preview when its continuous timing and duration are supported; otherwise it opens **Recording summary**. EDF entries use readable EEG/task/run labels, while original names and physical sources remain available. The summary shows technical header values: format, declared recorded duration, signal/annotation channel counts and a searchable channel list with each channel's sampling rate, unit and calibration ranges. Patient/recording identification fields and dates are omitted. **Inspect recording JSON metadata** opens the existing inheritance inspector; JSON values remain separate from header values. Physical source choices and source details remain available in the tree.
+Select an `.edf` recording in **BIDS** to open a bounded waveform preview when its continuous timing and duration are supported; otherwise it opens **Recording summary**. EDF entries use readable EEG/task/run labels, while original names and physical sources remain available. The summary shows technical header values: format, declared recorded duration, signal/annotation channel counts and a searchable channel list with each channel's sampling rate, unit and calibration ranges. Patient/recording identification fields and dates are omitted. **Inspect recording JSON metadata** opens the existing inheritance inspector; JSON values remain separate from header values. Physical source choices and source details remain available in the tree.
 
-Signal samples, EDF+ annotations, channel types/bad-channel status and event tables are not checked by the summary itself. Unknown record count means unknown duration. For discontinuous EDF+D, the sum of record durations does not establish elapsed session time or gap timing. The 1.5.0 scope is ordinary EDF and continuous EDF+ EEG; other EEG formats, MEG decoding and EDF+ annotation decoding are deferred. These capabilities are not included in the published 1.4.0 package.
+Signal samples, EDF+ annotations, channel types/bad-channel status and event tables are not checked by the summary itself. Unknown record count means unknown duration. For discontinuous EDF+D, the sum of record durations does not establish elapsed session time or gap timing. The 1.5.0 scope is ordinary EDF and continuous EDF+ EEG; other EEG formats, MEG decoding and EDF+ annotation decoding are deferred. These previews are available starting with 1.5.0.
 
 The summary retains only the technical header, up to 1,024 signals (262,400 bytes), plus its source revision. It uses the workspace host for loose and supported archive reads; no extracted recording cache is created. ZIP and gzip tar may decompress blocks beyond the header, and SquashFS reads the required blocks/fragments. ZIP header reads consume at most 16 MiB of encoded member data. Tar scans have 16 MiB encoded and decoded budgets and may decline a member far into an archive. Cancel pending work with the **BIDS** section's stop control. Reload rereads the summary; a failed reload keeps the previous snapshot.
 
@@ -120,7 +140,7 @@ Loose recordings use direct positional reads. ZIP, tar/gzip tar and SquashFS cur
 
 Click a task sidecar such as `task-rest_bold.json` for the same recorded-field JSON preview, including duplicate names, original numeric tokens, filtering/paging and raw-text access. The heading identifies the selected JSON file. This shows that file's recorded contents; use **Inspect Metadata and Related Files** on a data file for effective inherited values. Other recognized JSON dictionaries use this preview too. Native Explorer still opens raw JSON by default, with **Preview JSON Metadata** available explicitly.
 
-Click `task-…_events.tsv` or another recognized `*_events.tsv` for a bounded **Events** table. It labels onset and duration in seconds, as defined by BIDS, and retains original row order, quoted cells, numeric text, trial values and missing cells, and provides filtering, paging, raw-text access and explicit reload. Repeated onsets are allowed and are not treated as duplicate participant/session identifiers. Loose events tables use the dataset-scoped inheritance resolver for applicable `*_events.json` dictionaries and require a registered/recognized containing dataset. Archived table previews use an unambiguous same-directory dictionary from that physical archive; use the separate metadata inspector to examine cross-source inherited values. Events, sessions and scans use these preview limits: 1 MiB, 10,000 records and 128 columns. Timeline plots, image/run association and time-unit conversion remain future work.
+Click `task-…_events.tsv` or another recognized `*_events.tsv` for a bounded **Events** table. It labels onset and duration in seconds, as defined by BIDS, and retains original row order, quoted cells, numeric text, trial values and missing cells, and provides filtering, paging, raw-text access and explicit reload. Repeated onsets are allowed and are not treated as duplicate participant/session identifiers. Loose events tables use the dataset-scoped inheritance resolver for applicable `*_events.json` dictionaries and require a registered/recognized containing dataset. Archived table previews use an unambiguous same-directory dictionary from that physical archive; use the separate metadata inspector to examine cross-source inherited values. Events, sessions and scans use these preview limits: 1 MiB, 10,000 records and 128 columns. The standalone Events table has no timeline or image/run synchronization. The EDF waveform viewer separately shows applicable BIDS events on its time axis; image synchronization and time-unit conversion remain future work.
 
 ## Participant table preview
 

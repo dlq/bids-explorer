@@ -80,7 +80,7 @@ function checkNifti(bytes: ArrayBuffer) {
     throw new Error('NIfTI-1 data is truncated or has an invalid offset.');
 }
 
-async function open(event: MessageEvent) {
+async function open(event: MessageEvent<unknown>) {
   if (
     event.source !== parent ||
     event.origin !== location.origin ||
@@ -101,7 +101,7 @@ async function open(event: MessageEvent) {
   )
     return;
 
-  window.removeEventListener('message', open);
+  window.removeEventListener('message', onMessage);
   const port = event.ports[0];
   try {
     if (bytes.byteLength > imageLimit) throw new Error('File exceeds the preview size limit.');
@@ -260,4 +260,9 @@ function bindControls(viewer: ViewerAdapter, timing: SignalTiming) {
   update();
 }
 
-window.addEventListener('message', open);
+function onMessage(event: MessageEvent<unknown>) {
+  void open(event).catch((error: unknown) => {
+    mount.textContent = String(error);
+  });
+}
+window.addEventListener('message', onMessage);

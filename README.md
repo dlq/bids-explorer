@@ -12,12 +12,14 @@ _Functional MRI example from the public [OpenNeuro ds007661 dataset](https://ope
 
 ## What you can do
 
-- **Navigate a study:** browse participants, sessions, anatomical and functional scans, diffusion data and processing outputs. Multi-echo acquisitions keep their echoes together.
+- **Navigate a study:** browse participants, sessions, anatomical and functional scans, diffusion data and processing outputs. Multi-echo, variable-flip-angle, inversion and MT acquisitions keep their variants together.
 - **View images:** open NIfTI images in the built-in viewer. Read voxel values, compare slices in Lightbox, inspect the volume with a 3D cutaway, play through 4D volumes, plot the signal at the crosshair, and save the current view as a PNG.
 - **Inspect EEG recordings:** view ordinary EDF and continuous EDF+ waveforms, select channels, adjust a shared amplitude scale and follow events from the recording’s BIDS tables. [EEG walkthrough](docs/USER_GUIDE.md#inspect-an-eeg-recording).
 - **Understand metadata:** inspect TR, TE and other recorded parameters, see inherited JSON values and trace them to their original files. Preview participant tables, event timing and diffusion gradients.
 - **Find usable coverage:** filter participant availability by raw sessions and processing outputs, including explicitly linked derivative datasets.
 - **Browse data where it lives:** use local folders or VS Code Remote SSH, including ZIP, supported tarballs and SquashFS collections. Selected archive images are prepared in a cache without unpacking the entire study.
+
+**New in 1.6.0:** follow recorded field-map relationships with **Show Field-map Links**, choosing the exact scan source when several match. Anatomical collections organize VFA flip indices, IRT1 inversion indices and MTR off/on states. [Scope and instructions](docs/EXPLORER_REFERENCE.md#recorded-field-map-links).
 
 ## Install and try it
 
@@ -44,8 +46,14 @@ The current release explores data without validating, renaming or restructuring 
 
 For a complete first-use walkthrough, see the [Marketplace getting-started guide](docs/MARKETPLACE.md), which is bundled with the extension.
 
+## Experimental browser component
+
+This repository also includes an embeddable web explorer. It is an experimental source build with different limits from the extension. Follow [Start here](https://github.com/dlq/bids-explorer/issues/54) to try its synthetic study without VS Code; see the [web guide](prototype/README.md) for embedding and optional BrainBrowser setup.
+
 ## Help and feedback
 
+- [Documentation index](docs/README.md): choose a user, contributor or reference guide.
+- [Getting help](SUPPORT.md): questions, bug reports, feature suggestions and private reporting routes.
 - [Remote SSH walkthrough](docs/REMOTE_SSH.md): connect, sign in and browse a study on a server.
 - [Troubleshooting](docs/TROUBLESHOOTING.md): missing studies, SSH/MFA, archives, image loading and caches.
 - [User guide](docs/USER_GUIDE.md): metadata, tables, derivatives, keyboard navigation and viewing controls.
@@ -62,6 +70,8 @@ BIDS Explorer is available under the [MIT license](LICENSE). BIDS Explorer is di
 - Share a link to a small public BIDS study that shows a browsing or display problem, and describe what you expected BIDS Explorer to show.
 
 Use GitHub Issues to share feedback. Use public or synthetic data and omit private paths and participant details. [Give feedback](https://github.com/dlq/bids-explorer/issues/new/choose) · [Contribution guide](CONTRIBUTING.md)
+
+For a first code change, try the [contributor walkthrough](docs/FIRST_CONTRIBUTION.md) or choose a [good first issue](https://github.com/dlq/bids-explorer/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). Questions and draft pull requests are welcome. Our [code of conduct](CODE_OF_CONDUCT.md) applies to everyone participating in the project.
 
 ## Citation
 
