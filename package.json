@@ -105,6 +105,11 @@
       {
         "command": "bidsExplorer.clearImageCache",
         "title": "BIDS Explorer: Clear Extracted Image Cache"
+      },
+      {
+        "command": "bidsExplorer.showFieldmapLinks",
+        "title": "Show Field-map Links",
+        "category": "BIDS Explorer"
       }
     ],
     "views": {
@@ -212,6 +217,11 @@
           "command": "bidsExplorer.previewHistory",
           "when": "view == bidsExplorer.datasets && viewItem == history",
           "group": "navigation"
+        },
+        {
+          "command": "bidsExplorer.showFieldmapLinks",
+          "when": "view == bidsExplorer.datasets && (viewItem == file || viewItem == archiveImage) && resourceFilename =~ /\\.nii(\\.gz)?$/",
+          "group": "navigation"
         }
       ],
       "explorer/context": [
@@ -282,7 +292,7 @@
           "default": "",
           "maxLength": 200,
           "scope": "resource",
-          "description": "Column in the participant’s sessions.tsv file to show next to session IDs. Leave blank to show the standard labels. A value appears when the session row and column are unique."
+          "description": "Column in the participant\u2019s sessions.tsv file to show next to session IDs. Leave blank to show the standard labels. A value appears when the session row and column are unique."
         },
         "bidsExplorer.derivativeDatasets": {
           "type": "object",

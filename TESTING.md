@@ -57,7 +57,7 @@ Keep large generated fixtures outside Git. Measure enumeration, indexing, public
 
 ### Recorded field-map relationships
 
-The portable resolver tests supplied inherited-metadata/physical-source snapshots, including current-dataset and legacy IntendedFor paths, participant-scoped B0 groups across sessions, nested dataset boundaries, duplicate ZIP/tar/SquashFS identities, malformed references, partial coverage and cancellation. The compiled-browser parity test checks the staged ESM artifact against the extension resolver and verifies original provider-qualified choices. These tests do not read real archives, establish navigation revision checks or expose a native command; host/tree and authorized SSH acceptance remain part of #14.
+The portable resolver tests supplied inherited-metadata/physical-source snapshots, including current-dataset and legacy IntendedFor paths, participant-scoped B0 groups across sessions, nested dataset boundaries, duplicate ZIP/tar/SquashFS identities, malformed references, partial coverage and cancellation. The compiled-browser parity test checks the staged ESM artifact against the extension resolver and verifies original provider-qualified choices. Host collector regressions additionally read generated loose/ZIP/tar/SquashFS data, preserve duplicate physical sources, follow cross-participant IntendedFor paths, stop at nested datasets, and exercise partial pages, unreadable branches, listing limits, cancellation and source changes after collection. Native extension-host tests exercise both pickers and the existing viewer-opening path. Fresh installed-package and authorized SSH acceptance remain separate #14 release gates.
 
 ## Pull request expectations
 

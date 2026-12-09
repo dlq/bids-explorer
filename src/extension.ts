@@ -26,6 +26,7 @@ import { directoryRoot, recognizeLocalDataset } from './sources/localDirectory';
 import { LogicalDirectorySource, savedArchivePlacements } from './sources/logicalDirectory';
 import { loadRecordingMetadata } from './sources/recordingMetadata';
 import { loadLogicalInheritance } from './sources/logicalInheritance';
+import { collectFieldmapNavigation } from './sources/fieldmapNavigation';
 import { readTextSnapshot } from './sources/textSnapshotReader';
 import { loadTreeDescription } from './sources/treeDescriptionLoader';
 import { ArchiveDirectorySource } from './sources/archiveDirectory';
@@ -768,6 +769,86 @@ export function activate(context: vscode.ExtensionContext): {
         return undefined;
       }
       return inheritance.open(element.entry);
+    }),
+    command('bidsExplorer.showFieldmapLinks', async (arg) => {
+      const element = selected(arg);
+      if (
+        element?.type !== 'entry' ||
+        element.entry.kind !== 'file' ||
+        !isNiftiFileName(element.entry.name)
+      ) {
+        void vscode.window.showInformationMessage(
+          'Select a NIfTI acquisition in BIDS to check its recorded field-map links.',
+        );
+        return;
+      }
+      const controller = new AbortController();
+      try {
+        const result = await trackArchiveWork(controller, () =>
+          vscode.window.withProgress(
+            {
+              location: vscode.ProgressLocation.Notification,
+              title: 'Checking recorded field-map links',
+              cancellable: true,
+            },
+            (_, token) =>
+              withCancellation(token, controller, (signal) =>
+                collectFieldmapNavigation(source, element.entry, signal),
+              ),
+          ),
+        );
+        if (!result.links.length) {
+          void vscode.window.showInformationMessage(
+            result.issues[0] ??
+              'No IntendedFor, B0FieldSource or B0FieldIdentifier links are recorded for this acquisition.',
+          );
+          return;
+        }
+        const chosen = await vscode.window.showQuickPick(
+          result.links.map((link) => ({
+            label: `${link.field}: ${link.reference}`,
+            description: `${link.status} · ${link.candidates.length} matching sources`,
+            detail: `Recorded in ${link.recorded.sources.map((source) => source.entry.relativePath).join(', ')}. ${result.issues.join(' ')}`,
+            link,
+          })),
+          {
+            title: 'Recorded field-map links',
+            placeHolder: 'Choose a recorded relationship to inspect its matching scans',
+            matchOnDescription: true,
+            matchOnDetail: true,
+          },
+        );
+        if (!chosen) return;
+        if (!chosen.link.candidates.length) {
+          void vscode.window.showInformationMessage(
+            `This recorded link is ${chosen.link.status}. No scan can be opened from the checked scope. Named external datasets are not followed automatically.`,
+          );
+          return;
+        }
+        const target = await vscode.window.showQuickPick(
+          chosen.link.candidates.map(({ entry }) => ({
+            label: entry.relativePath,
+            description: entry.archive?.sourceUri ?? entry.uri,
+            detail: entry.archive
+              ? `${entry.archive.memberPath} (member ${entry.archive.memberIndex ?? 'directory'})`
+              : 'Loose file',
+            entry,
+          })),
+          {
+            title: 'Open linked scan',
+            placeHolder: `${chosen.link.status}. Choose the exact physical source to open.`,
+            matchOnDescription: true,
+            matchOnDetail: true,
+          },
+        );
+        if (!target) return;
+        await result.verify();
+        if (!browser.datasets().some((entry) => entry.datasetUri === element.entry.datasetUri))
+          throw new Error('The dataset is no longer registered.');
+        await openEntry(target.entry);
+      } catch (error) {
+        reportOpenError(error);
+      }
     }),
     command('bidsExplorer.nextPage', async (arg) => {
       const element = selected(arg);

@@ -24,6 +24,14 @@ Metadata and other file entries precede subtrees at every logical level, includi
 
 Participant expansion performs bounded discovery of matched derivative pipelines and one shallow listing per matched participant. It does not read acquisition files or recursively index sessions. The result is cached for the window until refresh or link changes. Cancellation and partial listings remain visible; derivative sources beyond an uninspected page are not assumed absent. The dataset-level derivative tree retains its ordinary source/paging navigation.
 
+## Recorded field-map links (development build)
+
+Right-click a NIfTI acquisition or its **Image** child and choose **Show Field-map Links**. The first list shows the recorded `IntendedFor`, `B0FieldIdentifier` and `B0FieldSource` references, their metadata sources and whether the check is complete. Select a relationship, then choose the exact scan source to open it with your configured image viewer. Several images can legitimately share a B0 group; duplicate logical paths retain separate source choices.
+
+`IntendedFor` follows current-dataset `bids::` paths and older participant-relative paths. B0 identifiers are matched within the same participant and dataset, across sessions. External named datasets are not followed automatically. These are recorded relationships, not evidence that images are aligned or suitable for correction; no processing runs and no metadata is rewritten.
+
+Checking is cancellable and reads metadata on the workspace host, including supported archives. It checks at most 512 participant scans and 2,048 directory listings, including metadata inheritance walks, without chasing more pages. **Unchecked** means additional scope remains; **Missing** means no exact match in a completely checked scope. Known matches remain available when coverage is incomplete. Refresh and retry if a source changes while choosing: revisions are rechecked before the image opens.
+
 ## Keyboard navigation
 
 Open the Command Palette with **Cmd+Shift+P** on macOS or **Ctrl+Shift+P** on Windows/Linux. Run **Explorer: Focus on BIDS View** to enter the study tree. Use the arrow keys to move between entries and expand folders, then **Enter** to open a file. **Shift+F10** opens the selected entry’s context menu.

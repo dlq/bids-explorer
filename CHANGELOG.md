@@ -4,9 +4,9 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ## Unreleased
 
-### Development
+### Added
 
-- Add a shared field-map relationship resolver for recorded IntendedFor and B0 identifiers, preserving provenance, physical-source choices and incomplete coverage. This first slice is model/test infrastructure; native navigation is not exposed yet.
+- Follow recorded IntendedFor and B0 field-map relationships from a NIfTI acquisition with **Show Field-map Links**. Inspect recorded metadata sources, choose an exact physical scan source, and open it in the existing viewer. Bounded, cancellable host searches preserve incomplete coverage and recheck metadata, images and archive revisions before opening.
 
 ### Research prototype
 

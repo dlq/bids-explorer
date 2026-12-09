@@ -7,13 +7,15 @@ import { parseJsonMetadata } from '../core/metadata';
 import type { LogicalDirectorySource } from './logicalDirectory';
 import { readTextSnapshot } from './textSnapshotReader';
 
+export type LogicalMetadataSource = Pick<LogicalDirectorySource, 'root' | 'children' | 'revision'>;
+
 function resource(entry: DirectoryEntry): DirectoryEntry {
   return entry.archive && entry.kind === 'file' ? { ...entry, uri: entryArchiveUri(entry) } : entry;
 }
 
 /** Inspect the same logical ancestors that the browser exposes, retaining physical choices. */
 export async function loadLogicalInventory(
-  source: LogicalDirectorySource,
+  source: LogicalMetadataSource,
   selection: DirectoryEntry,
   signal: AbortSignal,
 ) {
@@ -64,7 +66,16 @@ export async function loadLogicalInventory(
 
 /** Selected-file JSON inspection reuses the bounded logical ancestor inventory. */
 export async function loadLogicalInheritance(
-  source: LogicalDirectorySource,
+  source: LogicalMetadataSource,
+  selection: DirectoryEntry,
+  signal: AbortSignal,
+) {
+  return (await captureLogicalInheritance(source, selection, signal)).result;
+}
+
+/** Keep the revision guard alive while a native navigation choice is on screen. */
+export async function captureLogicalInheritance(
+  source: LogicalMetadataSource,
   selection: DirectoryEntry,
   signal: AbortSignal,
 ) {
@@ -79,5 +90,5 @@ export async function loadLogicalInheritance(
     signal,
   );
   await inventory.verify();
-  return result;
+  return { result, root: inventory.levels[0].relativePath, verify: inventory.verify };
 }
