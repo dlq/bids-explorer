@@ -82,11 +82,11 @@ The extension's first-party code is MIT. Optional BrainBrowser assets retain the
 
 ## Work still to schedule
 
-The web chat/issue #47 owns embedding, hosting, CBRAIN and BrainBrowser implementation. Extension work owns VS Code behavior and releases; shared changes require cross-target review. In the current research checkout, the next requirements work is:
+The web chat/issue #47 owns embedding, hosting, CBRAIN and BrainBrowser implementation. Extension work owns VS Code behavior and releases; shared changes require cross-target review. The shared component work is integrated into main. The [pre-1.6.0 extension review](SHARED_CODE_REVIEW_1.6.0.md) records the baseline and checks. The remaining requirements work is:
 
-1. Enforce the portable import boundary with a browser build that cannot rely on Node ambient types or polyfills; keep Node-specific core helpers behind host adapters.
+1. Preserve and extend the implemented browser import boundary (`prototype/tsconfig.json` has `types: []`) as shared modules change. The current import closure compiles without Node ambient types; Node-specific helpers remain behind host adapters. VSIX exclusion tests also protect the artifact boundary.
 2. Add explicit prototype/provider and renderer CI jobs and security coverage for web/portal code before treating those targets as release-ready.
 3. Make portal setup/teardown and permission/staging tests reproducible with pinned revisions and synthetic data.
 4. Define independent web artifact versions, installation/upgrade/rollback checks and license contents before public distribution.
 
-These are intended gates and ownership decisions, not claims that the jobs or a separate shared package already exist. Keep implementation acceptance criteria in scoped GitHub issues and version priorities in PLANS.md.
+The browser compile and VSIX boundary checks above are implemented. The additional web/portal jobs, deployment gates and a separately distributed shared package are not established by those checks. Keep implementation acceptance criteria in scoped GitHub issues and version priorities in PLANS.md.

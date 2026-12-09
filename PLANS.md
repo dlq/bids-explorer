@@ -1,6 +1,6 @@
 # BIDS Explorer roadmap
 
-Updated December 2, 2026. This document records direction, priorities and scope boundaries. GitHub issues carry individual work items; a roadmap entry or open issue is not a promise of a release or authorization to change datasets.
+Updated December 9, 2026. This document records direction, priorities and scope boundaries. GitHub issues carry individual work items; a roadmap entry or open issue is not a promise of a release or authorization to change datasets.
 
 ## Purpose and supported core
 
@@ -29,7 +29,7 @@ Update this plan when direction or release scope changes. Update the issue while
 
 ## Release direction and priorities
 
-1.5.0 is the current extension release. Review and verify the shared research-branch changes before preparing 1.6.0, the next tentative feature target. The sequence from 1.6.0 onward is provisional and has no calendar dates. Research targets mark when to make a decision. An implementation release depends on the result of that work.
+1.5.0 is the current extension release. The shared component work is integrated into main and its initial extension review is recorded below. 1.6.0 remains the next tentative feature target. The sequence from 1.6.0 onward is provisional and has no calendar dates. Research targets mark when to make a decision. An implementation release depends on the result of that work.
 
 | Release     | Outcome                                                         | Associated work                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -69,12 +69,14 @@ The extension and web component follow independent release tracks. The [developm
 
 This is engineering preparation for the next feature release, not a new version, a rewrite or an instruction to merge the entire web research branch.
 
+**Review status — December 9, 2026:** [the shared-code inventory and verification record](docs/SHARED_CODE_REVIEW_1.6.0.md) compares integrated main `aa41e3a` with the published 1.5.0 baseline. Shared projections, metadata inventories and viewer models are implemented on main; the browser import/type boundary and VSIX exclusion checks are enforced. Local unit/coverage, security, provider parity and package checks pass; exact-commit hosted minimum/current VS Code results are recorded. These are development checks, not 1.6.0 release acceptance. Existing multi-echo grouping and TR/TE summaries are not new #22/#25 implementations. Field-map target resolution (#14) and the first additional collection families (#22) remain feature work. Start with the #14 relationship model/resolver; retain fresh installed-package, usability and authorized SSH checks for release closeout.
+
 1. **Inventory what has changed.** Compare the research branch with the extension release baseline. Identify portable BIDS projections/parsers, shared viewer models/navigation, extension-facing behavior changes, web/portal-only code and their tests. Mark each change as released, branch-implemented or still proposed. Existing branch implementation is not evidence that a Marketplace user has received it.
 2. **Select and verify the extension subset.** Bring forward coherent shared/extension changes with their regression tests and user documentation. Keep native tree behavior, physical-source choices, metadata precedence and archive/SSH guarantees. Check whether branch acquisition summaries and multi-echo grouping already satisfy parts of the next release's issues; do not count them as unfinished or shipped without review.
 3. **Enforce portable boundaries where shared code changes.** Browser-consumed interpretation/models must compile without Node ambient dependencies or automatic polyfills. Keep filesystem, process, cache, VS Code and portal responsibilities in their adapters. Extract only what a demonstrated consumer needs; a separately published shared package is not a prerequisite.
 4. **Verify both consumers of changed contracts.** Use the same semantic fixtures for identifiers, relationships, coordinates, values, cancellation and incomplete coverage. Run extension unit/coverage, security, package and minimum/current VS Code checks as appropriate, plus affected web provider/viewer tests. Pure shared tests should not require BrainBrowser, portal credentials or a live SSH host. Keep real portal/SSH smoke tests explicit and target-specific.
 
-Record this inventory and the selected changes in a scoped issue before implementation. The first deliverable is the inventory and verification plan; subsequent PRs carry the actual import gates, fixes and integration evidence. This roadmap clarification does not claim those gates are already implemented.
+Record this inventory and the selected changes in a scoped issue before implementation. The initial inventory and verification plan are now recorded above. Subsequent feature PRs carry their model/UI changes and cross-target regression evidence; the implemented import/package checks cover the current shared subset, not all future code.
 
 ### How the release themes benefit both targets
 
