@@ -141,7 +141,8 @@ export async function projectAcquisitionRows(
       )
     : children;
   const entry = (row: DirectoryEntry | Acquisition) => ('image' in row ? row.image : row);
-  const byKey = new Map(projected.map((row) => [entryKey(entry(row)), row]));
+  // Sorting anchors carry presentation kinds, but must not merge physical sources by path.
+  const originals = new Map<DirectoryEntry, DirectoryEntry | Acquisition>();
   const anchors = projected.map((row): DirectoryEntry =>
     'image' in row
       ? { ...row.image, kind: 'directory' }
@@ -149,11 +150,12 @@ export async function projectAcquisitionRows(
         ? { ...row, kind: 'file' }
         : row,
   );
-  const original = (anchor: DirectoryEntry) => entry(byKey.get(entryKey(anchor))!);
+  anchors.forEach((anchor, index) => originals.set(anchor, projected[index]));
+  const original = (anchor: DirectoryEntry) => entry(originals.get(anchor)!);
   const ordered = await orderEntries(anchors, signal, true, (a, b) =>
     compareLogicalEntries(original(a), original(b)),
   );
-  return ordered.map((anchor) => byKey.get(entryKey(anchor))!);
+  return ordered.map((anchor) => originals.get(anchor)!);
 }
 
 export function acquisitionResourceLabel(entry: DirectoryEntry): string {

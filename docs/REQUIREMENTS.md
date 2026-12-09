@@ -2,7 +2,7 @@
 
 This document defines the boundaries between the VS Code extension, reusable code, the experimental web component and the CBRAIN integration. It distinguishes requirements from checks already automated. It does not expand the supported extension formats or make the research builds production releases.
 
-Use the [development guide](DEVELOPMENT.md) for extension setup, [testing policy](../TESTING.md) for test detail, [security policy](../SECURITY.md) for trust boundaries and [publishing guide](PUBLISHING.md) for Marketplace releases. The [web guide](../prototype/README.md) and [CBRAIN guide](../prototype/cbrain/README.md) own their target-specific commands and deployment instructions on the research branch.
+Use the [development guide](DEVELOPMENT.md) for extension setup, [testing policy](../TESTING.md) for test detail, [security policy](../SECURITY.md) for trust boundaries and [publishing guide](PUBLISHING.md) for Marketplace releases. The [web guide](../prototype/README.md) and [CBRAIN guide](../prototype/cbrain/README.md) own their target-specific commands and deployment instructions in this repository.
 
 ## What belongs where
 
@@ -17,7 +17,9 @@ Use the [development guide](DEVELOPMENT.md) for extension setup, [testing policy
 
 These are dependency boundaries, not a requirement to create separate packages now. Share source directly while both targets are developed together. Extract a versioned package only when a consumer needs independent installation and an API/versioning contract is justified.
 
-`src/core` is currently VS Code-independent, **not uniformly browser-independent**. For example, `archiveUri.ts` uses Node crypto/URL APIs and `archiveTree.ts`, `availability.ts` and `edfWindow.ts` use Node timers. Web builds must use the portable subset and explicit adapters. A module's directory name alone does not establish browser support. Shared browser modules currently include `src/webview/viewerState.ts`, `niivueNavigation.ts` and `voxelSignal.ts`; they do not make the entire extension webview portable.
+The [modularization plan](MODULARIZATION.md) sequences the proposed common module layout, contract clarification, component field-map integration and cross-target gates. The proposed source relocation and additional hosted web/portal gates remain future work; the current static import gates are described below. This document remains authoritative for current runtime, data handling and operational requirements; extension release scope remains in PLANS.md.
+
+`src/core` is currently VS Code-independent, **not uniformly browser-portable**. For example, `archiveUri.ts` uses Node crypto/URL APIs and `archiveTree.ts`, `availability.ts` and `edfWindow.ts` use Node timers. Web builds must use the portable subset and explicit adapters. A module's directory name alone does not establish browser support. Shared browser modules currently include `src/webview/viewerState.ts`, `niivueNavigation.ts` and `voxelSignal.ts`; they do not make the entire extension webview portable.
 
 ## Development environments
 
@@ -29,7 +31,7 @@ These are dependency boundaries, not a requirement to create separate packages n
 
 The root `package.json` and lockfile remain authoritative for repository JavaScript dependencies. `.nvmrc` pins the contributor/CI build runtime; it does not select the Node runtime embedded in VS Code or install Node on an end user's computer. Production viewer versions come from the lockfile; the optional BrainBrowser revision/hash is recorded by the web build. Keep third-party sources, browser downloads, datasets and credentials outside Git.
 
-Do not make extension contributors install BrainBrowser or a portal to run extension checks. Do not require browser/portal users to install development Node, npm, TypeScript, VS Code or Semgrep.
+Do not make extension contributors install BrainBrowser or a portal to run extension checks. End users of a deployed browser/portal instance do not need development Node, npm, TypeScript, VS Code or Semgrep. Building the local source demo does require the contributor toolchain.
 
 ## Verification by change scope
 
@@ -39,14 +41,14 @@ Run checks for the code actually changed and every consuming target. Common pars
 | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Documentation only                   | Format changed Markdown, verify links/commands against the current checkout, and keep implemented behavior distinct from research or intended requirements.                                                                                                     |
 | Extension host or extension UI       | `npm run check`, `npm run security`, dependency audit, appropriate regression tests and VS Code integration checks. Packaging checks when assets, dependencies or build boundaries change.                                                                      |
-| Portable core or shared viewer model | Extension checks above plus `npm run test:prototype` and affected browser interactions on the research branch. Use the same known-value fixtures across consumers; test source identity, ambiguity, bounds, cancellation and late-result rejection as relevant. |
+| Portable core or shared viewer model | Extension checks above plus `npm run test:prototype` and affected browser interactions from the same checkout. Use the same known-value fixtures across consumers; test source identity, ambiguity, bounds, cancellation and late-result rejection as relevant. |
 | Web UI/provider/renderer             | Web type/lint and provider tests, plus browser interaction and accessibility checks for the affected flow. Re-run extension checks if shared modules change. Exercise optional BrainBrowser only when relevant, with its pinned assets present.                 |
 | Portal endpoints/cache/registration  | Collection-reader tests and a disposable-portal smoke: signed-out, authorized and unauthorized users; staged/unavailable data; revision changes; bounded reads; cancellation and stale responses. Also run web/shared checks for those changes.                 |
 | Release/distribution                 | Tests of the actual built artifact in its target host, upgrade/recovery and relevant security/usability evidence. Extension release checks remain in VERSIONING.md; web/portal artifacts need their own explicit release process.                               |
 
 Preserve the extension's per-file coverage gate. New portable code needs meaningful unit cases; browser screenshots and smoke tests do not substitute for parser/cancellation/security regressions. Timing observations on one small fixture are evidence, not performance guarantees for large studies.
 
-**Current automation:** root `npm run check` includes formatting, linting, type checking (including the prototype on the research branch) and extension unit coverage. It does **not** run the prototype provider tests or browser/portal smoke tests. `npm run security` currently scans `src` and its rule fixtures; it does **not** establish security coverage of `prototype/web` or the Ruby overlay. Existing hosted CI verifies the extension, its package and minimum/current VS Code. Do not describe web/portal checks as required hosted gates until their jobs are added.
+**Current automation:** root `npm run check` includes formatting, type-aware linting (including prototype TypeScript), strict type checking, static module-boundary checks and extension unit coverage. The boundary manifest also drives browser staging; tests traverse shared/browser dependencies and reject Node/VS Code or undeclared host imports. It does **not** run the prototype provider tests or browser/portal smoke tests. `npm run security` currently scans `src` and its rule fixtures; it does **not** establish security coverage of `prototype/web` or the Ruby overlay. Existing hosted CI verifies the extension, its package and minimum/current VS Code. Do not describe web/portal checks as required hosted gates until their jobs are added.
 
 When introducing shared behavior, record both consumers' evidence in the PR. Keep new gates focused: portable tests without optional renderer assets, target-specific renderer jobs and opt-in portal/real SSH jobs. Extending static analysis to prototype and Ruby code is follow-up work for the web track, not an existing guarantee.
 
@@ -84,7 +86,7 @@ The extension's first-party code is MIT. Optional BrainBrowser assets retain the
 
 The web chat/issue #47 owns embedding, hosting, CBRAIN and BrainBrowser implementation. Extension work owns VS Code behavior and releases; shared changes require cross-target review. The shared component work is integrated into main. The [pre-1.6.0 extension review](SHARED_CODE_REVIEW_1.6.0.md) records the baseline and checks. The remaining requirements work is:
 
-1. Preserve and extend the implemented browser import boundary (`prototype/tsconfig.json` has `types: []`) as shared modules change. The current import closure compiles without Node ambient types; Node-specific helpers remain behind host adapters. VSIX exclusion tests also protect the artifact boundary.
+1. Preserve and extend the implemented browser import boundary (`prototype/tsconfig.json` has `types: []`) as shared modules change. The current import closure compiles without Node ambient types; Node-specific helpers remain behind host adapters. The explicit shared-module manifest and dependency tests in `npm run check` enforce static imports across layers; VSIX exclusion tests also protect the artifact boundary. A separate DOM-free compiler target remains future work.
 2. Add explicit prototype/provider and renderer CI jobs and security coverage for web/portal code before treating those targets as release-ready.
 3. Make portal setup/teardown and permission/staging tests reproducible with pinned revisions and synthetic data.
 4. Define independent web artifact versions, installation/upgrade/rollback checks and license contents before public distribution.

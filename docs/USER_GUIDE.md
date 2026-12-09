@@ -6,7 +6,7 @@ Browse a neuroimaging study by participant, session and modality in VS Code. Ope
 
 ## Open a study
 
-1. In desktop VS Code 1.96 or newer, install [BIDS Explorer](https://marketplace.visualstudio.com/items?itemName=MCIN-dlq.bids-explorer) from the Extensions view. Alternatively, use **Extensions: Install from VSIX** with the package from the [1.0.4 release](https://github.com/dlq/bids-explorer/releases/tag/v1.0.4).
+1. In desktop VS Code 1.96 or newer, install [BIDS Explorer](https://marketplace.visualstudio.com/items?itemName=MCIN-dlq.bids-explorer) from the Extensions view. Alternatively, use **Extensions: Install from VSIX** with the package from the [latest GitHub release](https://github.com/dlq/bids-explorer/releases/latest).
 2. Open a study folder you trust. For a study on a server, connect with VS Code Remote SSH, then open the study folder on that server and install BIDS Explorer on the connected host.
 3. In the **Explorer** sidebar, expand **BIDS**. A folder with a root-level `dataset_description.json` appears automatically. If it doesn’t appear, use **Add Dataset** and select the folder.
 4. Expand a participant, then a session if present and a modality. Click a file to open its preview. The regular **File Explorer** still shows the physical folder layout.
@@ -68,10 +68,10 @@ Previews follow the VS Code theme. Representative keyboard and VoiceOver workflo
 
 ## More help
 
-Browsing is read-only. Saving changes in a regular editor is a separate action. For supported archive formats, large-file limits, and linking raw and derivative datasets stored separately, see [EXPLORER_REFERENCE.md](EXPLORER_REFERENCE.md) and [COMPATIBILITY.md](COMPATIBILITY.md) in the source checkout. The contributor guide is [DEVELOPMENT.md](DEVELOPMENT.md).
+Browsing is read-only. Saving changes in a regular editor is a separate action. For supported archive formats, large-file limits, and linking raw and derivative datasets stored separately, see [EXPLORER_REFERENCE.md](EXPLORER_REFERENCE.md) and [COMPATIBILITY.md](COMPATIBILITY.md) in the source checkout. For code contributions, start with [the contributor walkthrough](FIRST_CONTRIBUTION.md).
 
 ## Source and feedback
 
-Source code and issue tracking are at [dlq/bids-explorer](https://github.com/dlq/bids-explorer). See [CONTRIBUTING.md](../CONTRIBUTING.md) to contribute and [SECURITY.md](../SECURITY.md) for private vulnerability reporting. BIDS Explorer is available under the [MIT license](../LICENSE). Marketplace publication remains separate.
+Source code and issue tracking are at [dlq/bids-explorer](https://github.com/dlq/bids-explorer). See [CONTRIBUTING.md](../CONTRIBUTING.md) to contribute and [SECURITY.md](../SECURITY.md) for private vulnerability reporting. BIDS Explorer is available under the [MIT license](../LICENSE). The browser component is a separate experimental build; see [the documentation index](README.md).
 
 New users can start with the [five-minute public-data walkthrough](QUICKSTART.md). Use [Troubleshooting](TROUBLESHOOTING.md) for setup and recovery, and [citation metadata](../CITATION.cff) to acknowledge the software version used in research.

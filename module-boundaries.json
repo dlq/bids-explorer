@@ -1,0 +1,21 @@
+{
+  "sharedBids": [
+    "acquisitions",
+    "archive",
+    "browser",
+    "descriptionQueue",
+    "logicalLayout",
+    "participantData",
+    "resources",
+    "directory",
+    "entities",
+    "fieldmapRelationships",
+    "inheritance",
+    "metadata",
+    "metadataInventory",
+    "treeDescriptions",
+    "tables",
+    "yieldTask"
+  ],
+  "sharedViewer": ["voxelSignal", "viewerState", "niivueNavigation"]
+}

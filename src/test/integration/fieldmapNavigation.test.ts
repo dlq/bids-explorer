@@ -85,6 +85,23 @@ suite('Native field-map navigation', () => {
         0,
         'Metadata changed while choosing: no stale target opens',
       );
+      await writeFile(
+        join(folder, 'sub-01/fmap/sub-01_phasediff.json'),
+        JSON.stringify({ IntendedFor: 'func/sub-01_task-rest_bold.nii.gz' }),
+      );
+      const cancelled = vscode.commands.executeCommand(
+        'bidsExplorer.showFieldmapLinks',
+        provider.element(current),
+      );
+      await delay(300);
+      await vscode.commands.executeCommand('bidsExplorer.cancel');
+      await Promise.race([
+        cancelled,
+        delay(2000).then(() => {
+          throw new Error('Cancelled picker remained open');
+        }),
+      ]);
+      assert.equal(vscode.window.tabGroups.all.flatMap((group) => group.tabs).length, 0);
     } finally {
       await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');

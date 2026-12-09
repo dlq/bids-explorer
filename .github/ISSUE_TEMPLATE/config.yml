@@ -1,5 +1,11 @@
 blank_issues_enabled: true
 contact_links:
+  - name: Ask a question or share first impressions
+    url: https://github.com/dlq/bids-explorer/issues/54
+    about: Start here to try the extension or web component and tell us about your workflow.
+  - name: Find help and contribution routes
+    url: https://github.com/dlq/bids-explorer/blob/main/SUPPORT.md
+    about: Setup help, contribution guidance and private reporting routes.
   - name: Report a security vulnerability privately
     url: https://github.com/dlq/bids-explorer/security/advisories/new
     about: Please keep suspected vulnerabilities out of public issues.

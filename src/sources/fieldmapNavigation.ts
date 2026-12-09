@@ -1,8 +1,9 @@
-import { entryKey, type DirectoryEntry, type SourceRevision } from '../core/directory';
+import { entryKey, type DirectoryEntry } from '../core/directory';
 import { resolveFieldmapRelationships, type FieldmapScan } from '../core/fieldmapRelationships';
 import { layoutHint } from '../core/logicalLayout';
 import { yieldTask } from '../core/yieldTask';
 import { captureLogicalInheritance, type LogicalMetadataSource } from './logicalInheritance';
+import { SourceRevisions } from './sourceRevisions';
 
 /** Explicit, bounded host work. Never recursively index the dataset to follow a recorded link. */
 export async function collectFieldmapNavigation(
@@ -10,16 +11,16 @@ export async function collectFieldmapNavigation(
   selection: DirectoryEntry,
   signal: AbortSignal,
 ) {
-  const revisions = new Map<string, { entry: DirectoryEntry; revision: SourceRevision }>();
-  const guards: (() => Promise<void>)[] = [];
+  const revisions = new SourceRevisions(
+    source,
+    signal,
+    'A field-map source changed. Refresh the BIDS tree and check the links again.',
+  );
   let listings = 0;
-  const track = async (entry: DirectoryEntry) => {
-    const key = entry.archive?.sourceUri ?? entry.uri;
-    if (!revisions.has(key)) revisions.set(key, { entry, revision: await source.revision(entry) });
-  };
+  const track = (entry: DirectoryEntry) => revisions.track(entry);
   const access: LogicalMetadataSource = {
     root: (uri) => source.root(uri),
-    revision: (entry) => source.revision(entry),
+    revision: source.revision.bind(source),
     async children(directory, abort, beforeArchive) {
       abort.throwIfAborted();
       if (++listings > 2048) throw new Error('Field-map search reached its 2,048-listing limit.');
@@ -45,8 +46,7 @@ export async function collectFieldmapNavigation(
   }
   const snapshot = async (entry: DirectoryEntry): Promise<FieldmapScan> => {
     await track(entry);
-    const captured = await captureLogicalInheritance(access, entry, signal);
-    guards.push(captured.verify);
+    const captured = await captureLogicalInheritance(access, entry, signal, revisions);
     return { entry, root: captured.root, metadata: captured.result };
   };
   const selected = await snapshot(selection);
@@ -99,12 +99,9 @@ export async function collectFieldmapNavigation(
         selected,
         { scans, scope: link.path, coverage: found.partial ? 'partial' : 'complete' },
         signal,
+        link,
       );
-      links.push(
-        resolved.links.find(
-          (item) => item.field === link.field && item.reference === link.reference,
-        )!,
-      );
+      links.push(...resolved.links);
     } catch (error) {
       signal.throwIfAborted();
       issues.push(String(error));
@@ -168,18 +165,7 @@ export async function collectFieldmapNavigation(
     );
     links.push(...resolved.links.filter((link) => link.field !== 'IntendedFor'));
   }
-  const verify = async () => {
-    for (const guard of guards) await guard();
-    for (const { entry, revision } of revisions.values()) {
-      signal.throwIfAborted();
-      const current = await source.revision(entry);
-      if (current.size !== revision.size || current.modifiedAt !== revision.modifiedAt)
-        throw new Error(
-          'A field-map source changed. Refresh the BIDS tree and check the links again.',
-        );
-    }
-    signal.throwIfAborted();
-  };
+  const verify = () => revisions.verify();
   await verify();
   return { selection, links, issues, verify };
 }

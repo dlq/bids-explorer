@@ -24,13 +24,13 @@ Documentation, internal refactoring and tooling improvements normally wait for t
 - VSIX: `bids-explorer-1.5.0.vsix`, produced under `dist/` by `npm run package` using the manifest version.
 - Changelog heading: `## [1.5.0] - YYYY-MM-DD`, using the actual release date, followed by Added/Changed/Fixed/Security sections as appropriate.
 
-Local development builds can share the unreleased manifest version. Use their commit SHA to distinguish them; they are not immutable releases. Release artifacts must come from the tagged commit after checks pass. Do not overwrite a published version or reuse a release tag; ship a new patch instead.
+Local development builds can retain the current manifest version while containing unreleased changes. Use their commit SHA to distinguish them; they are not immutable releases. Release artifacts must come from the tagged commit after checks pass. Do not overwrite a published version or reuse a release tag; ship a new patch instead.
 
 ## Preparing an authorized release
 
 1. Confirm the target milestone's readiness checks in PLANS.md, the supported host/format matrix and any migrations. Select the version explicitly; do not automatically infer a bump from commit messages.
 2. On a clean working tree, use `npm version X.Y.Z --no-git-tag-version` to update the manifest and lockfile together. This changes files without creating a commit or tag.
-3. Move the implemented Unreleased entries into a dated release heading. Leave a new Unreleased section for subsequent work. Update status/support documentation and clearly identify preview limitations.
+3. Move the implemented Unreleased entries into a dated release heading. Leave a new Unreleased section for subsequent work. Update status/support documentation, including the [documentation index](docs/README.md), and clearly identify preview limitations.
 4. Run `npm ci`, `npm run check`, `npm run test:integration`, `npm run security`, `npm audit --audit-level=high` and `npm run package`. Complete the required manual/SSH/compatibility validation. Verify the VSIX's manifest version and filename agree and inspect its contents.
 5. Commit the release preparation. When release publication is authorized, tag that commit `vX.Y.Z` and attach the matching VSIX and release notes to the GitHub release. Do not create a tag or publish merely by following ordinary development instructions.
 6. If Marketplace publication is authorized and configured, publish the same tested version/artifact using the selected channel. Publisher, license, repository/security settings and release credentials must be settled first. The [Marketplace workflow](docs/PUBLISHING.md) verifies stable tagged releases and publishes the tested artifact with OIDC once publisher setup is complete. Ordinary pushes do not publish.
@@ -39,7 +39,7 @@ CI builds versioned VSIX artifacts on ordinary changes too. Those are CI build o
 
 ## Marketplace previews
 
-Our proposed `0.1.0`, `0.2.0`, etc. milestones describe local/GitHub development. They do not currently assign Marketplace channels.
+The extension currently publishes stable releases. Earlier `0.x` milestones were development releases, not Marketplace preview-channel assignments. An odd minor number such as `1.5.0` does not by itself mean a preview release.
 
 The Marketplace accepts `major.minor.patch`, not suffixes such as `0.1.0-beta.1`. A preview is marked with the separate `--pre-release` flag. If maintaining simultaneous Marketplace stable and preview channels, adopt Microsoft's even-minor stable / odd-minor preview recommendation and revise the roadmap version assignments before publishing. For example, stable `1.0.x`, preview `1.1.x`, then stable `1.2.0`. Do not publish an odd minor as a stable milestone and later retroactively assume it was a preview.
 

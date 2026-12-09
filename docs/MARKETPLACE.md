@@ -141,6 +141,7 @@ This extension does not currently validate or fix BIDS conformance, rename or re
 
 ## Help, feedback and credits
 
+- [Getting help](https://github.com/dlq/bids-explorer/blob/main/SUPPORT.md) and [Start here / general feedback](https://github.com/dlq/bids-explorer/issues/54). Questions and first impressions are welcome.
 - [User guide](https://github.com/dlq/bids-explorer/blob/main/docs/USER_GUIDE.md) and [Explorer reference](https://github.com/dlq/bids-explorer/blob/main/docs/EXPLORER_REFERENCE.md).
 - [Report a problem or request a feature](https://github.com/dlq/bids-explorer/issues/new/choose). Include extension/VS Code versions, storage format and a small public or synthetic reproduction. Remove private participant information, paths and sensitive screenshots.
 - [Private security reporting](https://github.com/dlq/bids-explorer/security/advisories/new), [release notes](https://github.com/dlq/bids-explorer/blob/main/CHANGELOG.md) and [planned work](https://github.com/dlq/bids-explorer/blob/main/PLANS.md).

@@ -290,9 +290,22 @@ void test('participant scan limit retains 512 choices and marks the remainder un
         }),
       ];
     });
-    const result = await collectFieldmapNavigation(many, selected, abort());
+    let revisionReads = 0;
+    const tracked = {
+      ...many,
+      revision: (entry: DirectoryEntry) => {
+        revisionReads++;
+        return source.revision(entry);
+      },
+    };
+    const result = await collectFieldmapNavigation(tracked, selected, abort());
     assert.equal(result.links[0].status, 'unchecked');
     // The selected field map also consumes one snapshot slot.
     assert.equal(result.links[0].candidates.length, 511);
+    await result.verify();
+    assert.ok(
+      revisionReads < 32,
+      `Aliased physical resources should not require ${revisionReads} revision reads`,
+    );
   });
 });

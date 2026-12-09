@@ -26,7 +26,8 @@ import { directoryRoot, recognizeLocalDataset } from './sources/localDirectory';
 import { LogicalDirectorySource, savedArchivePlacements } from './sources/logicalDirectory';
 import { loadRecordingMetadata } from './sources/recordingMetadata';
 import { loadLogicalInheritance } from './sources/logicalInheritance';
-import { collectFieldmapNavigation } from './sources/fieldmapNavigation';
+import { showFieldmapLinks } from './ui/fieldmapNavigation';
+import { chooseSource } from './ui/sourcePicker';
 import { readTextSnapshot } from './sources/textSnapshotReader';
 import { loadTreeDescription } from './sources/treeDescriptionLoader';
 import { ArchiveDirectorySource } from './sources/archiveDirectory';
@@ -254,6 +255,7 @@ export function activate(context: vscode.ExtensionContext): {
       if (editor === progressiveNiftiViewType) return niftiPreviews.open(target, entry);
       if (editor) await vscode.commands.executeCommand('vscode.openWith', target, editor);
       else await vscode.commands.executeCommand('vscode.open', target);
+      return undefined;
     };
     if (entry.archive) {
       const controller = new AbortController();
@@ -308,6 +310,7 @@ export function activate(context: vscode.ExtensionContext): {
       if (error instanceof Error && error.name === 'AbortError') return;
       void vscode.window.showWarningMessage(warning + ' ' + String(error));
       await vscode.commands.executeCommand('vscode.openWith', uri, 'default');
+      return undefined;
     }
   };
   const reportOpenError = (error: unknown) => {
@@ -386,6 +389,7 @@ export function activate(context: vscode.ExtensionContext): {
         'Could not preview JSON metadata; opening the original JSON instead.',
       );
     await vscode.commands.executeCommand('vscode.open', uri);
+    return undefined;
   }
 
   async function openRecordedScan(
@@ -464,34 +468,16 @@ export function activate(context: vscode.ExtensionContext): {
       .join(' ');
     let entry = result.entries[0];
     if (result.entries.length > 1 || coverage) {
-      const cancellation = new vscode.CancellationTokenSource();
-      const cancel = () => cancellation.cancel();
-      signal.throwIfAborted();
-      signal.addEventListener('abort', cancel, { once: true });
-      const selected = await Promise.resolve(
-        vscode.window.showQuickPick(
-          result.entries.map((entry) => ({
-            label: entry.name,
-            description: entry.archive?.sourceUri ?? entry.uri,
-            detail: entry.archive
-              ? `${entry.archive.memberPath} (member ${entry.archive.memberIndex ?? 'directory'})`
-              : undefined,
-            entry,
-          })),
-          {
-            title: 'Choose scan source',
-            placeHolder: coverage || filename,
-            matchOnDescription: true,
-            matchOnDetail: true,
-          },
-          cancellation.token,
-        ),
-      ).finally(() => {
-        signal.removeEventListener('abort', cancel);
-        cancellation.dispose();
-      });
-      if (!selected) return `Scan selection cancelled. ${coverage}`.trim();
-      entry = selected.entry;
+      const chosen = await chooseSource(
+        result.entries,
+        {
+          title: 'Choose scan source',
+          placeHolder: coverage || filename,
+        },
+        signal,
+      );
+      if (!chosen) return `Scan selection cancelled. ${coverage}`.trim();
+      entry = chosen;
     }
     signal.throwIfAborted();
     if (!browser.datasets().includes(root))
@@ -784,70 +770,18 @@ export function activate(context: vscode.ExtensionContext): {
       }
       const controller = new AbortController();
       try {
-        const result = await trackArchiveWork(controller, () =>
-          vscode.window.withProgress(
-            {
-              location: vscode.ProgressLocation.Notification,
-              title: 'Checking recorded field-map links',
-              cancellable: true,
-            },
-            (_, token) =>
-              withCancellation(token, controller, (signal) =>
-                collectFieldmapNavigation(source, element.entry, signal),
-              ),
+        await trackArchiveWork(controller, () =>
+          showFieldmapLinks(
+            source,
+            element.entry,
+            controller,
+            () => browser.datasets().some((entry) => entry.datasetUri === element.entry.datasetUri),
+            openEntry,
           ),
         );
-        if (!result.links.length) {
-          void vscode.window.showInformationMessage(
-            result.issues[0] ??
-              'No IntendedFor, B0FieldSource or B0FieldIdentifier links are recorded for this acquisition.',
-          );
-          return;
-        }
-        const chosen = await vscode.window.showQuickPick(
-          result.links.map((link) => ({
-            label: `${link.field}: ${link.reference}`,
-            description: `${link.status} · ${link.candidates.length} matching sources`,
-            detail: `Recorded in ${link.recorded.sources.map((source) => source.entry.relativePath).join(', ')}. ${result.issues.join(' ')}`,
-            link,
-          })),
-          {
-            title: 'Recorded field-map links',
-            placeHolder: 'Choose a recorded relationship to inspect its matching scans',
-            matchOnDescription: true,
-            matchOnDetail: true,
-          },
-        );
-        if (!chosen) return;
-        if (!chosen.link.candidates.length) {
-          void vscode.window.showInformationMessage(
-            `This recorded link is ${chosen.link.status}. No scan can be opened from the checked scope. Named external datasets are not followed automatically.`,
-          );
-          return;
-        }
-        const target = await vscode.window.showQuickPick(
-          chosen.link.candidates.map(({ entry }) => ({
-            label: entry.relativePath,
-            description: entry.archive?.sourceUri ?? entry.uri,
-            detail: entry.archive
-              ? `${entry.archive.memberPath} (member ${entry.archive.memberIndex ?? 'directory'})`
-              : 'Loose file',
-            entry,
-          })),
-          {
-            title: 'Open linked scan',
-            placeHolder: `${chosen.link.status}. Choose the exact physical source to open.`,
-            matchOnDescription: true,
-            matchOnDetail: true,
-          },
-        );
-        if (!target) return;
-        await result.verify();
-        if (!browser.datasets().some((entry) => entry.datasetUri === element.entry.datasetUri))
-          throw new Error('The dataset is no longer registered.');
-        await openEntry(target.entry);
       } catch (error) {
         reportOpenError(error);
+        return undefined;
       }
     }),
     command('bidsExplorer.nextPage', async (arg) => {
@@ -865,6 +799,7 @@ export function activate(context: vscode.ExtensionContext): {
         return await openEntry(element.entry);
       } catch (error) {
         reportOpenError(error);
+        return undefined;
       }
     }),
     vscode.commands.registerCommand(
@@ -908,6 +843,7 @@ export function activate(context: vscode.ExtensionContext): {
           return await openImage(element.entry, editor);
         } catch (error) {
           reportOpenError(error);
+          return undefined;
         }
       },
     ),

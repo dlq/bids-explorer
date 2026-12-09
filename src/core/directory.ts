@@ -6,9 +6,13 @@ export type { SourceRevision } from './sourceRevision';
 import { yieldTask } from './yieldTask.js';
 
 export type EntryKind = 'directory' | 'file' | 'symlink' | 'other';
+/** Adapter/tree record; a logical row can retain multiple physical sources. See docs/CONTRACTS.md. */
 export interface DirectoryEntry {
+  /** Registered study context, including its URI scheme/host. */
   readonly datasetUri: string;
+  /** Adapter resource URI; archive provenance is kept separately below. */
   readonly uri: string;
+  /** Path within the dataset/projection, not a unique physical resource or a display label. */
   readonly relativePath: string;
   readonly name: string;
   readonly kind: EntryKind;
@@ -21,6 +25,7 @@ export interface DirectoryEntry {
     readonly session?: string;
   };
   readonly placedChildren?: readonly DirectoryEntry[];
+  /** Grouped originals for one logical metadata path; no merged source file is written. */
   readonly metadataVersions?: readonly DirectoryEntry[];
   readonly squashfsRead?: SquashfsPageRead;
   readonly paging?: {

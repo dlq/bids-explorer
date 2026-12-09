@@ -1,6 +1,8 @@
-# Usability verification for 1.0
+# Usability verification
 
 The audience is neuroimaging researchers and staff who understand participants, sessions, modalities and derivatives and may be unfamiliar with programming or VS Code. The interface should lead with study information and recorded values. Exact source names and provenance remain available for inspection.
+
+This is a dated observation record through 1.5.0, not a current control-by-control user guide. Earlier view names and test versions are retained as evidence; use the [user guide](USER_GUIDE.md) for today's instructions.
 
 ## November 7, 2026 checks
 

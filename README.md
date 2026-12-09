@@ -44,8 +44,14 @@ The current release explores data without validating, renaming or restructuring 
 
 For a complete first-use walkthrough, see the [Marketplace getting-started guide](docs/MARKETPLACE.md), which is bundled with the extension.
 
+## Experimental browser component
+
+This repository also includes an embeddable web explorer. It is an experimental source build with different limits from the extension. Follow [Start here](https://github.com/dlq/bids-explorer/issues/54) to try its synthetic study without VS Code; see the [web guide](prototype/README.md) for embedding and optional BrainBrowser setup.
+
 ## Help and feedback
 
+- [Documentation index](docs/README.md): choose a user, contributor or reference guide.
+- [Getting help](SUPPORT.md): questions, bug reports, feature suggestions and private reporting routes.
 - [Remote SSH walkthrough](docs/REMOTE_SSH.md): connect, sign in and browse a study on a server.
 - [Troubleshooting](docs/TROUBLESHOOTING.md): missing studies, SSH/MFA, archives, image loading and caches.
 - [User guide](docs/USER_GUIDE.md): metadata, tables, derivatives, keyboard navigation and viewing controls.
@@ -62,6 +68,8 @@ BIDS Explorer is available under the [MIT license](LICENSE). BIDS Explorer is di
 - Share a link to a small public BIDS study that shows a browsing or display problem, and describe what you expected BIDS Explorer to show.
 
 Use GitHub Issues to share feedback. Use public or synthetic data and omit private paths and participant details. [Give feedback](https://github.com/dlq/bids-explorer/issues/new/choose) · [Contribution guide](CONTRIBUTING.md)
+
+For a first code change, try the [contributor walkthrough](docs/FIRST_CONTRIBUTION.md) or choose a [good first issue](https://github.com/dlq/bids-explorer/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). Questions and draft pull requests are welcome. Our [code of conduct](CODE_OF_CONDUCT.md) applies to everyone participating in the project.
 
 ## Citation
 

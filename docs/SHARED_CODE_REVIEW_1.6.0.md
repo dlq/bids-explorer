@@ -2,6 +2,8 @@
 
 Reviewed December 9, 2026, on the isolated `vscode-extension` worktree. This is an inventory and verification record, not a release or a claim of complete feature parity between hosts.
 
+**Historical baseline:** this records the integrated-main review before field-map navigation, additional collection grouping and the later audit. Its “remaining” sections describe that checkpoint. Use [PLANS.md](../PLANS.md#shared-code-checkpoint-before-160) for current branch status and the [testing policy](../TESTING.md) for current gates.
+
 ## Baseline and conclusion
 
 - Published extension baseline: `v1.5.0`, commit `cfb5aea85b73741a1cda154aa9921b1d2307b2a8`.

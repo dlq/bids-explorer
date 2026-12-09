@@ -3,6 +3,7 @@ import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const root = new URL('../', import.meta.url);
+const boundaries = JSON.parse(await readFile(new URL('module-boundaries.json', root), 'utf8'));
 const output = new URL('dist/bids-explorer-web/', root);
 const brainSource = process.env.BRAINBROWSER_SOURCE;
 const expectedHash = '90dda74896009eb61db0b2aa333117066d4ef637e6eb411e081bb5b9241c17b8';
@@ -42,26 +43,9 @@ for (const name of [
   'descriptions',
 ])
   await stage(`out/browser/prototype/prototype/web/${name}.js`, `prototype/web/${name}.js`);
-for (const name of [
-  'acquisitions',
-  'archive',
-  'browser',
-  'descriptionQueue',
-  'logicalLayout',
-  'participantData',
-  'resources',
-  'directory',
-  'entities',
-  'fieldmapRelationships',
-  'inheritance',
-  'metadata',
-  'metadataInventory',
-  'treeDescriptions',
-  'tables',
-  'yieldTask',
-])
+for (const name of boundaries.sharedBids)
   await stage(`out/browser/prototype/src/core/${name}.js`, `src/core/${name}.js`);
-for (const name of ['voxelSignal', 'viewerState', 'niivueNavigation'])
+for (const name of boundaries.sharedViewer)
   await stage(`out/browser/prototype/src/webview/${name}.js`, `src/webview/${name}.js`);
 await stage('out/browser/prototype/src/test/viewerFixture.js', 'src/test/viewerFixture.js');
 for (const name of ['index.html', 'viewer.html', 'explorer.css', 'viewer.css', 'demo.css'])

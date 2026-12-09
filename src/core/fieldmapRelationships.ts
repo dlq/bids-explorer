@@ -116,11 +116,12 @@ function targetPath(
   return { path: scan.root ? scan.root + '/' + relative : relative };
 }
 
-/** Resolve supplied revision-qualified snapshots only. No discovery, IO, validation or source edits. */
+/** Resolve supplied snapshots only. An optional selector limits work, preserving original evidence. */
 export async function resolveFieldmapRelationships(
   selected: FieldmapScan,
   inventory: FieldmapInventory,
   signal: AbortSignal,
+  only?: Pick<FieldmapLink, 'field' | 'reference'>,
 ): Promise<FieldmapRelationships> {
   signal.throwIfAborted();
   assertArchivePath(selected.root, true);
@@ -165,6 +166,7 @@ export async function resolveFieldmapRelationships(
     return participants.get(scan);
   }
   for (const key of ['IntendedFor', 'B0FieldIdentifier', 'B0FieldSource'] as const) {
+    if (only && key !== only.field) continue;
     const parsed = recordedField(selected, key);
     const recorded = parsed?.evidence;
     if (!recorded) continue;
@@ -180,6 +182,7 @@ export async function resolveFieldmapRelationships(
       continue;
     }
     for (const reference of references) {
+      if (only && reference !== only.reference) continue;
       await yieldTask();
       signal.throwIfAborted();
       const target = key === 'IntendedFor' ? targetPath(selected, reference) : undefined;

@@ -10,6 +10,32 @@ import {
 } from '../../core/fieldmapRelationships';
 
 const signal = () => new AbortController().signal;
+void test('targeted field-map resolution retains full recorded evidence without resolving other references', async () => {
+  const selected = await scan(fmapPath, {
+    IntendedFor: ['bids::' + boldPath, 'bids::sub-01/func/missing.nii.gz'],
+    B0FieldIdentifier: 'group',
+  });
+  const target = await scan(boldPath, { B0FieldSource: 'group' });
+  const all = await resolveFieldmapRelationships(selected, inventory([target]), signal());
+  const only = await resolveFieldmapRelationships(selected, inventory([target]), signal(), {
+    field: 'IntendedFor',
+    reference: 'bids::' + boldPath,
+  });
+  assert.deepEqual(only.links, [all.links[0]]);
+  assert.equal(
+    only.links[0].recorded.field.value.valueText,
+    JSON.stringify(['bids::' + boldPath, 'bids::sub-01/func/missing.nii.gz']),
+  );
+  assert.deepEqual(
+    (
+      await resolveFieldmapRelationships(selected, inventory([target]), signal(), {
+        field: 'B0FieldSource',
+        reference: 'missing',
+      })
+    ).links,
+    [],
+  );
+});
 const fmapPath = 'sub-01/ses-01/fmap/sub-01_ses-01_dir-AP_epi.nii.gz';
 const boldPath = 'sub-01/ses-02/func/sub-01_ses-02_task-rest_bold.nii.gz';
 async function scan(

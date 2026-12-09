@@ -98,6 +98,7 @@ export class InheritanceInspector implements vscode.Disposable {
         async (id) => {
           if (id === 'gradients') return this.gradients!.openResolved(entry, this.load);
           if (id === 'report') return this.report(result);
+          return undefined;
         },
       );
     } catch (error) {

@@ -1,11 +1,12 @@
 import { entryArchiveUri } from '../core/archiveUri';
-import { type DirectoryEntry, type SourceRevision } from '../core/directory';
+import type { DirectoryEntry } from '../core/directory';
 import { resolveInheritance } from '../core/inheritance';
 import { collectMetadataInventory } from '../core/metadataInventory';
 import { layoutHint } from '../core/logicalLayout';
 import { parseJsonMetadata } from '../core/metadata';
 import type { LogicalDirectorySource } from './logicalDirectory';
 import { readTextSnapshot } from './textSnapshotReader';
+import { SourceRevisions } from './sourceRevisions';
 
 export type LogicalMetadataSource = Pick<LogicalDirectorySource, 'root' | 'children' | 'revision'>;
 
@@ -18,13 +19,9 @@ export async function loadLogicalInventory(
   source: LogicalMetadataSource,
   selection: DirectoryEntry,
   signal: AbortSignal,
+  revisions = new SourceRevisions(source, signal),
 ) {
-  const revisions = new Map<string, { entry: DirectoryEntry; revision: SourceRevision }>();
-  const track = async (entry: DirectoryEntry): Promise<void> => {
-    signal.throwIfAborted();
-    const key = entry.archive?.sourceUri ?? entry.uri;
-    if (!revisions.has(key)) revisions.set(key, { entry, revision: await source.revision(entry) });
-  };
+  const track = (entry: DirectoryEntry) => revisions.track(entry);
   const inventory = await collectMetadataInventory(
     {
       root: (uri) => source.root(uri),
@@ -52,15 +49,7 @@ export async function loadLogicalInventory(
   return {
     ...inventory,
     track,
-    verify: async () => {
-      for (const { entry, revision } of revisions.values()) {
-        signal.throwIfAborted();
-        const current = await source.revision(entry);
-        if (current.size !== revision.size || current.modifiedAt !== revision.modifiedAt)
-          throw new Error('Source changed during metadata inspection. Run Inspect again.');
-      }
-      signal.throwIfAborted();
-    },
+    verify: () => revisions.verify(),
   };
 }
 
@@ -70,16 +59,19 @@ export async function loadLogicalInheritance(
   selection: DirectoryEntry,
   signal: AbortSignal,
 ) {
-  return (await captureLogicalInheritance(source, selection, signal)).result;
+  const captured = await captureLogicalInheritance(source, selection, signal);
+  await captured.verify();
+  return captured.result;
 }
 
-/** Keep the revision guard alive while a native navigation choice is on screen. */
+/** Capture metadata without publishing it; callers must verify before use and after choices. */
 export async function captureLogicalInheritance(
   source: LogicalMetadataSource,
   selection: DirectoryEntry,
   signal: AbortSignal,
+  revisions?: SourceRevisions,
 ) {
-  const inventory = await loadLogicalInventory(source, selection, signal);
+  const inventory = await loadLogicalInventory(source, selection, signal, revisions);
   const result = await resolveInheritance(
     inventory.target,
     inventory.levels,
@@ -89,6 +81,5 @@ export async function captureLogicalInheritance(
     },
     signal,
   );
-  await inventory.verify();
   return { result, root: inventory.levels[0].relativePath, verify: inventory.verify };
 }

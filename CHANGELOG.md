@@ -10,6 +10,19 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 - Follow recorded IntendedFor and B0 field-map relationships from a NIfTI acquisition with **Show Field-map Links**. Inspect recorded metadata sources, choose an exact physical scan source, and open it in the existing viewer. Bounded, cancellable host searches preserve incomplete coverage and recheck metadata, images and archive revisions before opening.
 
+### Fixed
+
+- Preserve distinct physical sources when acquisition rows share the same logical path.
+- Keep field-map source choices cancellable, and coalesce revision checks by physical source while retaining a final recheck before opening.
+
+### Development
+
+- Refresh current guides and release links, clarify published versus development behavior, and shorten contributor setup and roadmap status text. Add a task-based documentation index.
+- Add support and community participation guidance, clearer contribution/review expectations and links to small starter tasks.
+- Add a first-contribution walkthrough, task-oriented code map and worked source/result contracts. Separate native tree-item presentation and EEG canvas drawing from their controllers to make focused contributions easier to navigate.
+- Enforce shared, host, UI and component import boundaries during the standard check. Use one shared-module manifest for checking and browser staging.
+- Strengthen TypeScript return/override/fallthrough checks and prototype type-aware linting. Include the streaming NIfTI decoder and shared viewer models in the per-file coverage gate.
+
 ### Research prototype
 
 - Add a CBRAIN Explore viewer with same-origin authenticated browsing of staged BIDS collections and bounded, revision-checked member reads.

@@ -1,5 +1,7 @@
 # Compatibility and stabilization evidence
 
+The current scope below describes the published 1.5.0 extension. Later sections retain dated test environments and results; old test counts and tooling findings are not current totals. Unreleased features are marked separately in the [Explorer reference](EXPLORER_REFERENCE.md).
+
 ## Current supported scope
 
 Use desktop VS Code 1.96 or newer in a trusted, non-virtual workspace with ordinary file access on the workspace host. Remote SSH uses the remote workspace host's filesystem. Archive readers ship with the extension. No external Python or system archive tools are required, and the standalone NiiVue extension is optional. Browser-only VS Code and arbitrary remote filesystem URI schemes are unsupported.
@@ -136,7 +138,7 @@ Each packaged run exercised these six synthetic sources through the logical BIDS
 
 The images contained 24 volumes of 16 × 16 × 16 float32 voxels with known values. Checks covered Play and Pause, changing speed during playback, synchronized slider and plot readouts, crosshair-driven trace changes, rendered plot pixels, and the default cutaway camera. JSON TR supplied regular timing; the ZIP case used irregular `VolumeTiming` values. SHA-256 comparisons confirmed that every synthetic source file remained unchanged.
 
-The initial broader minimum-version run timed out waiting for Lightbox PNG capture. A repeat with the test window kept visible passed, including PNG capture. Animation and capture checks need a visible renderer. These checks cover small synthetic images. Large-4D throughput and memory/GPU profiling remain tracked in [issue #28](https://github.com/dlq/bids-explorer/issues/28) tracks that work.
+The initial broader minimum-version run timed out waiting for Lightbox PNG capture. A repeat with the test window kept visible passed, including PNG capture. Animation and capture checks need a visible renderer. These checks cover small synthetic images. Large-4D throughput and memory/GPU profiling remain tracked in [issue #28](https://github.com/dlq/bids-explorer/issues/28).
 
 The original pre-release candidate was 2,243,389 bytes, SHA-256 `b0b8403a0c3c98ea879c9eeceff841ec3f95f98fe1ca7fbbd131df6cb60f1e43`. Its uploaded Remote SSH copy had the same checksum. Disposable test windows were closed and the temporary Rorqual fixture directory was removed.
 
