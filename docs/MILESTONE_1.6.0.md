@@ -39,3 +39,9 @@ The original theme and remote 1.5.0 registration were restored, with the latter 
 ## Final package and publication
 
 Release preparation changes documentation and citation only. The final local package retains all **429 runtime, media and dependency files** byte for byte from the tested candidate. Only `extension/readme.md` and `extension/changelog.md` differ. Formatting/types/boundaries/lint, all 269 unit tests/per-file coverage, Semgrep and the three package-contract tests passed again during closeout. The Marketplace workflow independently runs quality/security, minimum/current integration and CodeQL checks on the release source, then publishes the exact artifact it verified. The final hosted VSIX and `SHA256SUMS` belong on the GitHub release; ZIP metadata can make its checksum differ from the local candidate.
+
+### Distribution verification
+
+Tag `v1.6.0` identifies merged commit `9981810483ddf0c83439a017237dd6ff6a89e26e`. [Post-merge CI](https://github.com/dlq/bids-explorer/actions/runs/48405504995), [CodeQL](https://github.com/dlq/bids-explorer/actions/runs/48405505030) and [Marketplace release](https://github.com/dlq/bids-explorer/actions/runs/48405953420) passed. The final open-alert query returned zero.
+
+The exact hosted VSIX and `SHA256SUMS` are attached to the GitHub release: **2,294,691 bytes**, SHA-256 `76dac5ddbc3a7824d708467d3af1617ec5f995bb94b2f8422a5714e22c5b9d1e`. The public Marketplace catalog reported validated 1.6.0 on December 9, 2026, at 21:24 UTC. Its downloaded VSIX, after decoding HTTP transfer compression, matched the GitHub asset byte for byte. This post-publication documentation update does not move the release tag or republish the package.
