@@ -230,6 +230,28 @@ void test('readable suffixes keep exact task, acquisition, run and other distinc
   assert.equal(displayFileDetails(grouped), displayFileDetails(source));
 });
 
+void test('quantitative T1map scans read as T1 map and stay distinct from T1-weighted images', () => {
+  for (const [path, label, details, type] of [
+    ['sub-001/ses-01/anat/sub-001_ses-01_run-001_T1map.nii.gz', 'T1 map', 'Run 001', 'NIfTI image'],
+    ['sub-001/ses-01/anat/sub-001_ses-01_run-001_T1map.nii', 'T1 map', 'Run 001', 'NIfTI image'],
+    ['sub-001/ses-01/anat/sub-001_ses-01_run-001_T1map.json', 'T1 map', 'Run 001', 'JSON metadata'],
+  ] as const) {
+    const source = entry(path, 'file');
+    const before = { ...source };
+    assert.equal(displayEntryLabel(source), label, path);
+    assert.equal(displayFileDetails(source), details, path);
+    assert.equal(displayFileType(source), type, path);
+    assert.deepEqual(source, before);
+  }
+  const weighted = entry('sub-001/ses-01/anat/sub-001_ses-01_run-001_T1w.nii.gz', 'file');
+  assert.equal(displayEntryLabel(weighted), 'T1-weighted');
+  assert.equal(displayFileDetails(weighted), 'Run 001');
+  assert.equal(
+    displayEntryLabel(entry('sub-001/ses-01/anat/sub-001_ses-01_run-001_T1MAP.nii.gz', 'file')),
+    'T1MAP',
+  );
+});
+
 void test('logical entity vocabulary preserves indices and custom labels without inventing measurements', () => {
   const labels = [
     ['run-001', 'Run 001'],
