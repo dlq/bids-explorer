@@ -70,6 +70,7 @@ export class ArchiveInventoryCache {
     } catch {
       signal.throwIfAborted();
       // Unavailable, incompatible, or corrupt caches are ordinary misses.
+      return undefined;
     }
   }
 

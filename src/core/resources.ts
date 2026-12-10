@@ -12,6 +12,7 @@ export interface LogicalEntry {
   readonly sources: readonly PhysicalResource[];
 }
 
+/** Completeness of the result's declared checked scope, never implicitly the entire study. */
 export type Coverage = 'unknown' | 'partial' | 'complete' | 'failed';
 
 /** Revision belongs in cache keys, rather than stable physical selection identity. */

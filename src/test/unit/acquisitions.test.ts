@@ -19,6 +19,13 @@ const file = (name: string): DirectoryEntry => ({
   kind: 'file',
 });
 const signal = () => new AbortController().signal;
+void test('tree sorting preserves distinct physical objects even when their logical entry keys coincide', async () => {
+  const first = file('sub-01_T1w.nii');
+  const second = { ...first, uri: 'file:///other/sub-01_T1w.nii' };
+  const rows = await projectAcquisitionRows([first, second], true, signal());
+  assert.equal(rows.length, 2);
+  assert.deepEqual(new Set(rows), new Set([first, second]));
+});
 void test('acquisitions group exact sibling resources, preserve all source identities and sort by content and numeric run', async () => {
   const names = [
     'sub-01_task-rest_run-10_bold.nii',

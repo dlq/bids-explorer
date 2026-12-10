@@ -52,6 +52,20 @@ void test('playback waits for frames, uses renderer indices, and restarts and pa
   assert.equal(state.playing, false);
   assert.equal(state.frame, 2);
   assert.equal(callback, undefined);
+  assert.equal(playback.dispatch('unsupported'), false);
+  playback.dispatch('pause');
+  assert.equal(state.playing, false);
+  playback.dispatch('play');
+  playback.dispatch('play');
+  playback.dispatch('playbackRate', 10);
+  assert.equal(state.playbackRate, 10);
+  playback.dispatch('playbackRate', 99);
+  assert.equal(state.playbackRate, 10);
+  playback.dispatch('playbackRate', '2');
+  assert.equal(state.playbackRate, 10);
+  playback.dispatch('frame', 1.5);
+  assert.equal(state.frame, 2);
+  playback.pause();
 });
 
 void test('position commands validate coordinates before moving either renderer', () => {

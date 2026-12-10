@@ -61,7 +61,7 @@ export function syntheticProvider(linked = false): DatasetProvider {
       const members = [...entries.values()].filter(
         (member) => member.path.split('/').slice(0, -1).join('/') === path,
       );
-      return { coverage: 'complete', members };
+      return Promise.resolve({ coverage: 'complete' as const, members });
     },
     async read(member, maxBytes, signal) {
       signal.throwIfAborted();
@@ -70,7 +70,7 @@ export function syntheticProvider(linked = false): DatasetProvider {
       if (!file || original?.revision !== member.revision || original.path !== member.path)
         throw new Error('File or revision unavailable.');
       if (file.size > maxBytes) throw new Error('File exceeds the preview size limit.');
-      return file.generate();
+      return Promise.resolve(file.generate());
     },
   };
 }

@@ -51,7 +51,7 @@ export async function folderProvider(
       signal.throwIfAborted();
       const members = branches.get(path);
       if (!members) throw new Error('Unknown directory.');
-      return { members, coverage: 'complete' };
+      return Promise.resolve({ members, coverage: 'complete' as const });
     },
     async read(member, maxBytes, signal) {
       signal.throwIfAborted();

@@ -13,7 +13,7 @@ import { squashfsSuffix } from './squashfsCollection';
 const maxBytes = 64 * 1024 * 1024;
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
 
-async function fingerprint(root: DirectoryEntry, signal: AbortSignal) {
+async function fingerprint(root: DirectoryEntry, signal: AbortSignal): Promise<string | undefined> {
   try {
     const path = fileURLToPath(root.uri);
     if (!(await lstat(path)).isDirectory()) return;
@@ -38,6 +38,7 @@ async function fingerprint(root: DirectoryEntry, signal: AbortSignal) {
     return hash(JSON.stringify([root.datasetUri, sources]));
   } catch {
     signal.throwIfAborted();
+    return undefined;
   }
 }
 
@@ -106,6 +107,7 @@ export class AvailabilityCache {
       }
     } catch {
       signal.throwIfAborted();
+      return undefined;
     }
   }
 

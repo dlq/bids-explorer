@@ -1,6 +1,8 @@
-# Usability verification for 1.0
+# Usability verification
 
 The audience is neuroimaging researchers and staff who understand participants, sessions, modalities and derivatives and may be unfamiliar with programming or VS Code. The interface should lead with study information and recorded values. Exact source names and provenance remain available for inspection.
+
+This is a dated observation record through 1.6.0, not a current control-by-control user guide. Earlier view names and test versions are retained as evidence; use the [user guide](USER_GUIDE.md) for today's instructions.
 
 ## November 7, 2026 checks
 
@@ -76,3 +78,9 @@ Installed-package tests additionally checked these sidebar states across seven l
 ## EEG candidate walkthrough — November 26, 2026
 
 The [1.5.0 candidate record](evidence/edf-1.5.0/REPORT.md#usability-walkthrough) documents a physiological 64-channel PhysioNet example, keyboard channel/amplitude/shading actions, named event navigation, and dark/light/high-contrast screenshots. It found a canvas theme-repainting bug, now fixed with a pixel regression. Source bytes remain unchanged; companion tables are explicitly generated test adaptations. This is agent-observed visual/keyboard evidence. On November 26, 2026, the user completed the realistic EEG walkthrough and confirmed: “looks good and VoiceOver announces everything clearly.” This confirms the reviewed channel selection, amplitude/µV scale, time-window updates and event navigation announcements; it is not a general accessibility certification. The held VSIX passed local minimum/current installed-package checks and 14 Remote SSH cases on Rorqual after MFA. These functional tests complement that user-assisted review.
+
+## 1.6.0 collection and relationship acceptance — December 9, 2026
+
+The packaged candidate ran in the existing VS Code 1.150.0 Remote SSH window on Rorqual with a synthetic study. Arrow keys expanded participant/session/modality and collection rows. Inversion indices, MT off/on and numeric flip-index order were clear; variant opening showed the archived image and source-backed metadata. Tab reached the metadata filter, and Enter expanded provenance while preserving focus. Light 2026, Dark Modern and Dark High Contrast retained readable text and focus cues; the original theme was restored.
+
+Native relationship pickers exposed recorded evidence and ambiguous/missing/unsupported states. A missing target produced an explanation without opening a scan. The second picker distinguished a ZIP member from a loose file. Long native-picker paths can be visually ellipsized; accessible labels retain full text. The user confirmed: “VoiceOver announces everything clearly.” This is sampled user-assisted acceptance, not a general accessibility certification. Test registrations/editors/files were removed and the original remote 1.5.0 extension registration was restored. [Candidate and release scope](MILESTONE_1.6.0.md).

@@ -1,5 +1,7 @@
 # Compatibility and stabilization evidence
 
+The current scope below describes the 1.6.0 extension. Later sections retain dated test environments and results; old test counts and tooling findings are not current totals. See the [Explorer reference](EXPLORER_REFERENCE.md) for feature and format limits.
+
 ## Current supported scope
 
 Use desktop VS Code 1.96 or newer in a trusted, non-virtual workspace with ordinary file access on the workspace host. Remote SSH uses the remote workspace host's filesystem. Archive readers ship with the extension. No external Python or system archive tools are required, and the standalone NiiVue extension is optional. Browser-only VS Code and arbitrary remote filesystem URI schemes are unsupported.
@@ -136,7 +138,7 @@ Each packaged run exercised these six synthetic sources through the logical BIDS
 
 The images contained 24 volumes of 16 × 16 × 16 float32 voxels with known values. Checks covered Play and Pause, changing speed during playback, synchronized slider and plot readouts, crosshair-driven trace changes, rendered plot pixels, and the default cutaway camera. JSON TR supplied regular timing; the ZIP case used irregular `VolumeTiming` values. SHA-256 comparisons confirmed that every synthetic source file remained unchanged.
 
-The initial broader minimum-version run timed out waiting for Lightbox PNG capture. A repeat with the test window kept visible passed, including PNG capture. Animation and capture checks need a visible renderer. These checks cover small synthetic images. Large-4D throughput and memory/GPU profiling remain tracked in [issue #28](https://github.com/dlq/bids-explorer/issues/28) tracks that work.
+The initial broader minimum-version run timed out waiting for Lightbox PNG capture. A repeat with the test window kept visible passed, including PNG capture. Animation and capture checks need a visible renderer. These checks cover small synthetic images. Large-4D throughput and memory/GPU profiling remain tracked in [issue #28](https://github.com/dlq/bids-explorer/issues/28).
 
 The original pre-release candidate was 2,243,389 bytes, SHA-256 `b0b8403a0c3c98ea879c9eeceff841ec3f95f98fe1ca7fbbd131df6cb60f1e43`. Its uploaded Remote SSH copy had the same checksum. Disposable test windows were closed and the temporary Rorqual fixture directory was removed.
 
@@ -161,3 +163,7 @@ The local release package is 2,276,716 bytes, SHA-256 `5d8ff3d5285b895b2a0e22b19
 The fresh CodeQL scan raised three findings in synthetic unit-test readbacks/mutation; each was reviewed and dismissed as used in tests with individual evidence. No production exclusions were added. [Review record](CODEQL_REVIEW.md#150-edf-test-fixture-review)
 
 The Marketplace workflow runs minimum/current integration, quality, security and CodeQL checks on the release source before publishing its exact tested artifact. ZIP metadata can make that hosted artifact's checksum differ from the local package; the final distributed VSIX and its `SHA256SUMS` are attached to the [1.5.0 GitHub release](https://github.com/dlq/bids-explorer/releases/tag/v1.5.0). The [candidate report](evidence/edf-1.5.0/REPORT.md) records the opt-in test limits and the bounded persistence findings.
+
+## 1.6.0 relationships and acquisition collections
+
+The [1.6.0 verification record](MILESTONE_1.6.0.md) records the clean-snapshot checks, installed VSIX upgrade and 78 passing native tests on each of VS Code 1.96.0 and 1.150.0, plus 52 packaged-runtime Remote SSH cases on Rorqual. It distinguishes the tested candidate from the final documentation/package rebuild. Keyboard, light/dark/high-contrast and user-assisted VoiceOver checks passed. Supported collection families are VFA, IRT1 and MTR; wider multi-axis grouping is deferred. These synthetic checks do not establish large-study performance or a new client-persistence audit.

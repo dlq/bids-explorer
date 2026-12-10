@@ -13,6 +13,34 @@ export interface Acquisition {
   readonly image: DirectoryEntry;
   readonly members: readonly DirectoryEntry[];
   readonly echoes?: readonly Acquisition[];
+  readonly collection?: {
+    readonly entity: 'flip' | 'inv' | 'mt';
+    readonly variants: readonly Acquisition[];
+  };
+}
+
+/** Shared presentation and variants, retaining the existing echo model for consumers. */
+export function acquisitionCollection(acquisition: Acquisition) {
+  const collection =
+    acquisition.collection ??
+    (acquisition.echoes ? { entity: 'echo' as const, variants: acquisition.echoes } : undefined);
+  if (!collection) return undefined;
+  const label = { echo: 'Echo', flip: 'Flip angle index', inv: 'Inversion index', mt: 'MT' }[
+    collection.entity
+  ];
+  const unit = { echo: 'echoes', flip: 'flip indices', inv: 'inversion indices', mt: 'MT states' }[
+    collection.entity
+  ];
+  return {
+    ...collection,
+    description: `${collection.variants.length} ${unit}`,
+    variantLabel: (variant: Acquisition) => {
+      const value = interpretEntry(variant.image).entities.find(
+        (item) => item.key === collection.entity,
+      )!.value!;
+      return `${label} ${value}`;
+    },
+  };
 }
 interface Candidate {
   entry: DirectoryEntry;
@@ -107,10 +135,14 @@ export async function projectAcquisitionRows(
   signal: AbortSignal,
 ): Promise<readonly (DirectoryEntry | Acquisition)[]> {
   const projected = complete
-    ? await groupEchoCollections(await groupAcquisitions(children, signal), signal)
+    ? await groupEchoCollections(
+        await groupVariantCollections(await groupAcquisitions(children, signal), signal),
+        signal,
+      )
     : children;
   const entry = (row: DirectoryEntry | Acquisition) => ('image' in row ? row.image : row);
-  const byKey = new Map(projected.map((row) => [entryKey(entry(row)), row]));
+  // Sorting anchors carry presentation kinds, but must not merge physical sources by path.
+  const originals = new Map<DirectoryEntry, DirectoryEntry | Acquisition>();
   const anchors = projected.map((row): DirectoryEntry =>
     'image' in row
       ? { ...row.image, kind: 'directory' }
@@ -118,11 +150,12 @@ export async function projectAcquisitionRows(
         ? { ...row, kind: 'file' }
         : row,
   );
-  const original = (anchor: DirectoryEntry) => entry(byKey.get(entryKey(anchor))!);
+  anchors.forEach((anchor, index) => originals.set(anchor, projected[index]));
+  const original = (anchor: DirectoryEntry) => entry(originals.get(anchor)!);
   const ordered = await orderEntries(anchors, signal, true, (a, b) =>
     compareLogicalEntries(original(a), original(b)),
   );
-  return ordered.map((anchor) => byKey.get(entryKey(anchor))!);
+  return ordered.map((anchor) => originals.get(anchor)!);
 }
 
 export function acquisitionResourceLabel(entry: DirectoryEntry): string {
@@ -183,7 +216,31 @@ export async function groupEchoCollections(
   rows: readonly (DirectoryEntry | Acquisition)[],
   signal: AbortSignal,
 ): Promise<readonly (DirectoryEntry | Acquisition)[]> {
-  const groups = new Map<string, Acquisition[]>();
+  return groupCollections(rows, signal, () => 'echo');
+}
+
+/** First qMRI slice: one linking axis per family. Other entities stay fixed. */
+export async function groupVariantCollections(
+  rows: readonly (DirectoryEntry | Acquisition)[],
+  signal: AbortSignal,
+): Promise<readonly (DirectoryEntry | Acquisition)[]> {
+  const families = new Map<string, 'flip' | 'inv' | 'mt'>([
+    ['VFA', 'flip'],
+    ['IRT1', 'inv'],
+    ['MTR', 'mt'],
+  ]);
+  return groupCollections(rows, signal, (suffix) => families.get(suffix));
+}
+
+async function groupCollections(
+  rows: readonly (DirectoryEntry | Acquisition)[],
+  signal: AbortSignal,
+  linkingEntity: (suffix: string) => 'echo' | 'flip' | 'inv' | 'mt' | undefined,
+): Promise<readonly (DirectoryEntry | Acquisition)[]> {
+  const groups = new Map<
+    string,
+    { entity: 'echo' | 'flip' | 'inv' | 'mt'; variants: Acquisition[] }
+  >();
   const shared = new Map<string, DirectoryEntry[]>();
   const blocked = new Set<string>();
   for (let i = 0; i < rows.length; i++) {
@@ -192,6 +249,7 @@ export async function groupEchoCollections(
       signal.throwIfAborted();
     }
     const row = rows[i];
+    if ('image' in row && (row.echoes || row.collection)) continue;
     const entry = 'image' in row ? row.image : row;
     const parsed = candidate(entry);
     if (!parsed) {
@@ -199,25 +257,31 @@ export async function groupEchoCollections(
       continue;
     }
     const model = interpretEntry(entry);
-    const echo = model.entities.find((entity) => entity.key === 'echo')?.value;
+    const entity = linkingEntity(parsed.suffix);
+    if (!entity) continue;
+    const variant = model.entities.find((item) => item.key === entity)?.value;
     const key = JSON.stringify([
       entry.datasetUri,
       entry.relativePath.split('/').slice(0, -1).join('/'),
       parsed.suffix === 'events' ? 'bold' : parsed.suffix,
       model.entities
-        .filter((entity) => entity.key !== 'echo')
+        .filter((item) => item.key !== entity)
         .map((entity) => [entity.key, entity.value])
         .sort(([a], [b]) => a!.localeCompare(b!)),
     ]);
-    if ('image' in row && echo && /^[0-9]+$/.test(echo)) {
-      const items = groups.get(key) ?? [];
-      items.push(row);
+    if (
+      'image' in row &&
+      variant &&
+      (entity === 'mt' ? /^(on|off)$/.test(variant) : /^[0-9]+$/.test(variant))
+    ) {
+      const items = groups.get(key) ?? { entity, variants: [] };
+      items.variants.push(row);
       groups.set(key, items);
     } else if (['.nii', '.nii.gz'].includes(parsed.extension)) {
       blocked.add(key);
     } else if (
       !('image' in row) &&
-      !echo &&
+      !variant &&
       (parsed.extension === '.json' || (parsed.suffix === 'events' && parsed.extension === '.tsv'))
     ) {
       const items = shared.get(key) ?? [];
@@ -227,17 +291,21 @@ export async function groupEchoCollections(
   }
   const replacements = new Map<Acquisition, Acquisition>();
   const removed = new Set<DirectoryEntry | Acquisition>();
-  for (const [key, echoes] of groups) {
-    const indices = echoes.map((row) =>
-      BigInt(
-        interpretEntry(row.image).entities.find((entity) => entity.key === 'echo')!.value!,
-      ).toString(),
-    );
-    if (blocked.has(key) || echoes.length < 2 || new Set(indices).size !== echoes.length) continue;
-    echoes.sort((a, b) => compareLogicalEntries(a.image, b.image));
+  for (const [key, { entity, variants }] of groups) {
+    const indices = variants.map((row) => {
+      const value = interpretEntry(row.image).entities.find((item) => item.key === entity)!.value!;
+      return entity === 'mt' ? value : BigInt(value).toString();
+    });
+    if (blocked.has(key) || variants.length < 2 || new Set(indices).size !== variants.length)
+      continue;
+    variants.sort((a, b) => compareLogicalEntries(a.image, b.image));
     const members = shared.get(key) ?? [];
-    replacements.set(echoes[0], { image: echoes[0].image, echoes, members });
-    for (const row of [...echoes.slice(1), ...members]) removed.add(row);
+    replacements.set(variants[0], {
+      image: variants[0].image,
+      members,
+      ...(entity === 'echo' ? { echoes: variants } : { collection: { entity, variants } }),
+    });
+    for (const row of [...variants.slice(1), ...members]) removed.add(row);
   }
   return rows
     .filter((row) => !removed.has(row))

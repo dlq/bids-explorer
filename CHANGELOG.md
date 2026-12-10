@@ -17,6 +17,32 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 - Browse a synthetic BIDS study in an embeddable web component, inspect inherited metadata and provenance, and open scans in BrainBrowser or NiiVue.
 - Open a local BIDS folder in the web prototype and browse with the VS Code explorer’s readable labels, file details, ordering and acquisition groups. Inspect associated files and bounded tables, and play 4D scans.
 
+## [1.6.0] - 2026-12-09
+
+### Added
+
+- Group VFA flip-angle indices, IRT1 inversion indices and MTR off/on states into readable acquisition collections. Shared JSON appears before ordered variants, each with its own image and metadata; incomplete listings and ambiguous image variants remain ungrouped.
+
+- Follow recorded IntendedFor and B0 field-map relationships from a NIfTI acquisition with **Show Field-map Links**. Inspect recorded metadata sources, choose an exact physical scan source, and open it in the existing viewer. Bounded, cancellable host searches preserve incomplete coverage and recheck metadata, images and archive revisions before opening.
+
+### Fixed
+
+- Preserve distinct physical sources when acquisition rows share the same logical path.
+- Keep field-map source choices cancellable, and coalesce revision checks by physical source while retaining a final recheck before opening.
+
+### Development
+
+- Refresh current guides and release links, clarify published versus development behavior, and shorten contributor setup and roadmap status text. Add a task-based documentation index.
+- Add support and community participation guidance, clearer contribution/review expectations and links to small starter tasks.
+- Add a first-contribution walkthrough, task-oriented code map and worked source/result contracts. Separate native tree-item presentation and EEG canvas drawing from their controllers to make focused contributions easier to navigate.
+- Enforce shared, host, UI and component import boundaries during the standard check. Use one shared-module manifest for checking and browser staging.
+- Strengthen TypeScript return/override/fallthrough checks and prototype type-aware linting. Include the streaming NIfTI decoder and shared viewer models in the per-file coverage gate.
+
+### Limits
+
+- Collection grouping covers VFA flip indices, IRT1 inversion indices with separate magnitude/phase parts, and MTR off/on states. Multi-axis MTS/MPM/MP2RAGE grouping remains deferred.
+- Field-map navigation follows recorded relationships within the checked dataset and participant scope. Named external datasets are not followed automatically; links do not establish image alignment or suitability for correction.
+
 ## [1.5.0] - 2026-11-26
 
 ### Added

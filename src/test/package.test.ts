@@ -63,6 +63,7 @@ void test('the portable VSIX excludes native build bindings and development sour
   assert.deepEqual(
     [...files].filter(
       (name) =>
+        name === 'extension/module-boundaries.json' ||
         name.endsWith('.node') ||
         name.startsWith('extension/node_modules/@rollup/') ||
         /^extension\/(src|test|\.local|\.github|out\/test)\//.test(name),
@@ -115,9 +116,9 @@ void test('the VSIX contains its declared entry, approved icon and every preview
       files.has('extension/out/browser/webview/' + client.replace(/\.ts$/, '.js')),
       `Missing packaged preview client: ${client}`,
     );
-  for (const module of ['viewerState', 'niivueNavigation', 'voxelSignal'])
+  for (const module of ['viewerState', 'niivueNavigation', 'voxelSignal', 'recordingPlot'])
     assert.ok(
       files.has(`extension/out/browser/webview/${module}.js`),
-      `Missing viewer module: ${module}`,
+      `Missing rendering module: ${module}`,
     );
 });
