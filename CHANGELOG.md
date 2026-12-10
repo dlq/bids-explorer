@@ -4,6 +4,10 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ## Unreleased
 
+### Changed
+
+- Show quantitative `T1map` scans as **T1 map** in logical BIDS labels; `T1w` remains **T1-weighted**. Source filenames, units and identities are unchanged.
+
 ### Research prototype
 
 - Add a CBRAIN Explore viewer with same-origin authenticated browsing of staged BIDS collections and bounded, revision-checked member reads.

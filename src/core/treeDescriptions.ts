@@ -50,6 +50,7 @@ export function displayFileType(entry: DirectoryEntry): string | undefined {
 const suffixLabels = new Map([
   ['bold', 'BOLD'],
   ['T1w', 'T1-weighted'],
+  ['T1map', 'T1 map'],
   ['T2w', 'T2-weighted'],
   ['T2starw', 'T2*-weighted'],
   ['VFA', 'Variable flip angle'],
