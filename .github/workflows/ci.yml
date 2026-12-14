@@ -58,17 +58,29 @@ jobs:
           name: integration-coverage-${{ matrix.vscode }}
           path: coverage/
           if-no-files-found: warn
+  prototype:
+    name: Shared core and web prototype
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run test:prototype
   check:
     name: check
     if: always()
-    needs: [quality, integration]
+    needs: [quality, integration, prototype]
     runs-on: ubuntu-latest
     steps:
-      - name: Require quality and both VS Code versions
+      - name: Require quality, both VS Code versions, and prototype tests
         env:
           QUALITY: ${{ needs.quality.result }}
           INTEGRATION: ${{ needs.integration.result }}
-        run: test "$QUALITY" = success && test "$INTEGRATION" = success
+          PROTOTYPE: ${{ needs.prototype.result }}
+        run: test "$QUALITY" = success && test "$INTEGRATION" = success && test "$PROTOTYPE" = success
   security:
     runs-on: ubuntu-latest
     steps:
