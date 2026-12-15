@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { assertHostMessages } from './assertHostMessages';
 import { extensionId } from '../extensionId';
 import { strict as assert } from 'node:assert';
@@ -78,7 +79,7 @@ suite('Recorded dataset metadata', () => {
       );
       await assertHostMessages(panel.webview);
       const state = await rendered(panel, 26);
-      assert.equal(state.sourceUri, uri.toString());
+      assert.equal(state.sourceUri, pathToFileURL(uri.fsPath).href);
       assert.equal(state.duplicateCount, 1);
       assert.equal(state.visibleCount, 20);
       assert.equal(state.firstKey, 'Name');
@@ -95,7 +96,7 @@ suite('Recorded dataset metadata', () => {
       panel?.dispose();
       provider.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
@@ -117,7 +118,7 @@ suite('Recorded dataset metadata', () => {
     } finally {
       provider.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
@@ -136,7 +137,7 @@ suite('Recorded dataset metadata', () => {
         second = manager.open(raw);
       assert.equal(first, second);
       const panel = await first;
-      assert.equal((await rendered(panel, 1)).sourceUri, raw.toString());
+      assert.equal((await rendered(panel, 1)).sourceUri, pathToFileURL(raw.fsPath).href);
       const path = join(folder, 'derivatives', 'demo');
       await mkdir(path, { recursive: true });
       const derivative = vscode.Uri.file(join(path, 'dataset_description.json'));
@@ -146,7 +147,10 @@ suite('Recorded dataset metadata', () => {
       );
       const derivedPanel = await manager.open(derivative);
       assert.notEqual(derivedPanel, panel);
-      assert.equal((await rendered(derivedPanel, 2)).sourceUri, derivative.toString());
+      assert.equal(
+        (await rendered(derivedPanel, 2)).sourceUri,
+        pathToFileURL(derivative.fsPath).href,
+      );
       assert.equal(await manager.open(raw), panel);
       panel.dispose();
       const fresh = await manager.open(raw);
@@ -155,7 +159,7 @@ suite('Recorded dataset metadata', () => {
       await assert.rejects(manager.open(raw), /closed/);
     } finally {
       manager.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });

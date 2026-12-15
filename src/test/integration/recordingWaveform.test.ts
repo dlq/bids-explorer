@@ -275,7 +275,8 @@ suite('EDF waveform windows', () => {
         assert.ok(Date.now() < openDeadline);
         await new Promise((r) => setTimeout(r, 20));
       }
-      assert.equal(opened, vscode.Uri.file(eventPath).toString());
+      assert.ok(opened);
+      assert.equal(vscode.Uri.parse(opened).toString(), vscode.Uri.file(eventPath).toString());
       await writeFile(channels, 'name\ttype\tunits\nFz\tEEG\tuV\nFz\tEEG\tuV\n');
       source.refresh();
       await panel.webview.postMessage({ type: 'testControl', id: 'reload-tables' });

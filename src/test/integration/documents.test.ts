@@ -144,7 +144,7 @@ suite('History and metadata document previews', () => {
     } finally {
       manager.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
   test('inspector gradient action opens independently inherited sources and refuses newly ambiguous matches', async function () {
@@ -194,7 +194,7 @@ suite('History and metadata document previews', () => {
       inspector.dispose();
       gradients.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });

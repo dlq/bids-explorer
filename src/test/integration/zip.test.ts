@@ -56,7 +56,7 @@ suite('ZIP index entry point', () => {
         note: string;
         members: { resource: { memberPath: string } }[];
       };
-      assert.equal(report.sourceUri, uri.toString());
+      assert.equal(vscode.Uri.parse(report.sourceUri).toString(), uri.toString());
       assert.equal(report.coverage, 'complete');
       assert.equal(report.totalMembers, 205);
       assert.equal(report.displayedMembers, 200);
@@ -231,7 +231,9 @@ suite('Declared descriptorless collections', () => {
     const waitFor = async (present: boolean): Promise<void> => {
       const deadline = Date.now() + 5000;
       while (
-        api.provider.browser.datasets().some((root) => root.uri === uri.toString()) !== present
+        api.provider.browser
+          .datasets()
+          .some((root) => vscode.Uri.parse(root.uri).toString() === uri.toString()) !== present
       ) {
         assert.ok(Date.now() < deadline, 'Collection root should follow its declaration');
         await new Promise((resolve) => setTimeout(resolve, 20));
@@ -439,7 +441,7 @@ suite('Saved archive placements', () => {
       if (sidecar.type !== 'entry') throw new Error('Expected an archive member.');
       const ref = parseArchiveUri(entryArchiveUri(sidecar.entry));
       assert.equal(ref.memberPath, memberPath);
-      assert.equal(vscode.Uri.parse(ref.sourceUri).fsPath, archive);
+      assert.equal(vscode.Uri.parse(ref.sourceUri).fsPath, vscode.Uri.file(archive).fsPath);
       const document = await vscode.workspace.openTextDocument(
         vscode.Uri.parse(entryArchiveUri(sidecar.entry)),
       );

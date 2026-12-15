@@ -43,10 +43,8 @@ jobs:
           path: dist/bids-explorer-*.vsix
           if-no-files-found: error
   integration:
-    name: VS Code ${{ matrix.vscode }} (${{ matrix.os }})${{ matrix.os == 'windows-latest' && ' - diagnostic' || '' }}
+    name: VS Code ${{ matrix.vscode }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # Track Windows URI and workspace cleanup failures separately from the Linux gate.
-    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -97,7 +95,7 @@ jobs:
     needs: [quality, integration, prototype]
     runs-on: ubuntu-latest
     steps:
-      - name: Require quality, both VS Code versions, and prototype tests
+      - name: Require quality, all VS Code hosts, and prototype tests
         env:
           QUALITY: ${{ needs.quality.result }}
           INTEGRATION: ${{ needs.integration.result }}
