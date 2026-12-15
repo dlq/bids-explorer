@@ -14,7 +14,7 @@ import { zipFixture } from '../zipFixture';
 suite('Archive URI platform boundary', () => {
   test('VS Code URI serialization preserves member source/revision fields', () => {
     const original = archiveResourceUri({
-      sourceUri: 'file:///tmp/archive%20name.zip',
+      sourceUri: vscode.Uri.file(join(tmpdir(), 'archive name.zip')).toString(),
       memberPath: 'folder/a +%.json',
       memberIndex: 2,
       revision: { size: 123, modifiedAt: 1.25 },
