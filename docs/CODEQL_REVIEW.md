@@ -52,3 +52,9 @@ The November 26, 2026 scan of release preparation `d0a5286` raised three `js/fil
 | [19](https://github.com/dlq/bids-explorer/security/code-scanning/19) | `recordingHeader.test.ts:132` appends fixture bytes | Deliberate mutation: line 133 asserts that the production header reader rejects the changed revision.                                                                                 |
 
 Each finding was dismissed as **used in tests**, with an individual explanation. All inputs are generated synthetic files inside private temporary directories, and these unit-test sources/outputs are excluded from the VSIX. No production file, entire test suite or query was excluded from CodeQL. The source passed all 222 unit tests, the minimum/current integration suites, Semgrep and dependency audit. The scan is retained; future findings still require review.
+
+## Tar reader follow-up
+
+[Alert 20](https://github.com/dlq/bids-explorer/security/code-scanning/20) flagged the same open as alert 3 after the Windows path check changed. The preliminary snapshot rejects known links and special files and identifies the expected file. The opened descriptor now supplies the scan bounds, selected-member revision check and published revision. Before reading, the reader matches the descriptor against the candidate and checks that the path still names the same ordinary file. It repeats both descriptor and path checks before returning success. These checks detect observed changes without providing an atomic filesystem snapshot.
+
+The replacement regression exercises inventory, full-member and prefix reads. It verifies that replacement prevents stream creation, positional reads and member callbacks, and that every acquired descriptor closes. Cancellation during the preliminary lookup also prevents opening the file.
