@@ -6,6 +6,8 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ### Fixed
 
+- Stop participant table previews before reading if the file path changes to a symbolic link during opening.
+
 - Reject a tar archive path replaced by a symbolic link during opening, before reading archive data on Windows.
 
 - Keep the registered dataset context and reuse the same preview when opening sessions or scans tables from the Windows file explorer and the BIDS tree.
