@@ -30,9 +30,8 @@ export default defineConfig({
     ...(process.env.BIDS_EXPLORER_TEST_SOFTWARE_WEBGL === '1'
       ? [
           '--use-gl=angle',
-          process.platform === 'darwin'
-            ? '--use-angle=swiftshader'
-            : '--use-angle=swiftshader-webgl',
+          '--use-angle=swiftshader-webgl',
+          ...(process.platform === 'darwin' ? ['--ignore-gpu-blocklist'] : []),
           '--enable-unsafe-swiftshader',
         ]
       : []),

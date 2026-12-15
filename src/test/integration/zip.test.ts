@@ -66,7 +66,7 @@ suite('ZIP index entry point', () => {
       assert.deepEqual(await readFile(uri.fsPath), bytes);
       await vscode.commands.executeCommand('workbench.action.closeActiveEditor');
     } finally {
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -211,7 +211,7 @@ suite('ZIP-backed dataset tree', () => {
           'bidsExplorer.removeDataset',
           api.provider.element(root),
         );
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -279,7 +279,7 @@ suite('Declared descriptorless collections', () => {
           }
         });
       handoff.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -396,7 +396,7 @@ suite('Archive metadata viewing', () => {
           'bidsExplorer.removeDataset',
           api.provider.element(root),
         );
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -450,7 +450,7 @@ suite('Saved archive placements', () => {
       await settings.update(setting, previous, vscode.ConfigurationTarget.Workspace);
       if (root)
         await vscode.commands.executeCommand('bidsExplorer.removeDataset', provider.element(root));
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
