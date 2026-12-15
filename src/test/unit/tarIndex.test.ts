@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { indexTar, streamTarMember } from '../../sources/tarIndex';
+import { indexTar, streamTarMember, streamTarMemberPrefix } from '../../sources/tarIndex';
 import { tarFixture, tarRecord } from '../tarFixture';
 
 async function fixture(run: (folder: string) => Promise<void>): Promise<void> {
@@ -236,8 +236,26 @@ void test('plain and gzip selected reads return exact bytes and cancel during pa
   });
 });
 
-void test('tar rejects path replacement between lstat and open before reading selected or indexed bytes', async (t) => {
-  for (const selected of [false, true]) {
+void test('cancellation during the candidate lookup prevents opening the archive', async (t) => {
+  await fixture(async (folder) => {
+    const file = join(folder, 'cancel.tar');
+    await writeFile(file, tarFixture(tarRecord('data')));
+    const controller = new AbortController();
+    const stat = await fs.lstat(file);
+    t.mock.method(fs, 'lstat', () => {
+      controller.abort();
+      return Promise.resolve(stat);
+    });
+    const open = t.mock.method(fs, 'open');
+    await assert.rejects(indexTar(pathToFileURL(file).href, controller.signal), {
+      name: 'AbortError',
+    });
+    assert.equal(open.mock.callCount(), 0);
+  });
+});
+
+void test('tar rejects path replacement before indexing, streaming or reading a prefix', async (t) => {
+  for (const mode of ['index', 'member', 'prefix']) {
     for (const replacement of ['file', 'directory', 'symlink', 'after-open']) {
       await fixture(async (folder) => {
         const file = join(folder, 'source.tar');
@@ -269,6 +287,10 @@ void test('tar rejects path replacement between lstat and open before reading se
             closed = true;
             await close();
           };
+          t.mock.method(handle, 'read', () => {
+            read = true;
+            return Promise.reject(new Error('Unexpected positional read'));
+          });
           const createReadStream = handle.createReadStream.bind(handle);
           handle.createReadStream = (options) => {
             read = true;
@@ -277,12 +299,16 @@ void test('tar rejects path replacement between lstat and open before reading se
           return handle;
         });
         try {
-          const operation = selected
-            ? streamTarMember(ref, new AbortController().signal, 1024, () => {
-                emitted = true;
-                return Promise.resolve();
-              })
-            : indexTar(uri, new AbortController().signal);
+          const signal = new AbortController().signal;
+          const onDelivery = () => {
+            emitted = true;
+            return Promise.resolve();
+          };
+          const stream = mode === 'prefix' ? streamTarMemberPrefix : streamTarMember;
+          const operation =
+            mode === 'index'
+              ? indexTar(uri, signal)
+              : stream(ref, signal, 1024, onDelivery, onDelivery);
           await assert.rejects(
             operation,
             replacement === 'symlink' && process.platform !== 'win32'

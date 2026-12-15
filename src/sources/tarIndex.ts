@@ -127,6 +127,14 @@ async function streamTarPayload(
   );
 }
 
+// Reject known links and special files before attempting an open. The snapshot
+// identifies the candidate only. All read limits and revisions come from the handle.
+async function tarCandidate(path: string) {
+  const candidate = await lstat(path);
+  if (!candidate.isFile()) throw new Error('Tar indexing requires an ordinary file.');
+  return candidate;
+}
+
 async function scanTar(
   uri: string,
   signal: AbortSignal,
@@ -148,25 +156,22 @@ async function scanTar(
   const gzip = /\.(?:tar\.gz|tgz)$/i.test(path);
   if (!tarSuffix.test(path)) throw new Error('Choose a .tar, .tar.gz or .tgz file.');
   const sourceUri = pathToFileURL(path).href;
-  const before = await lstat(path);
-  if (
-    selection &&
-    (before.size !== selection.ref.revision.size ||
-      before.mtimeMs !== selection.ref.revision.modifiedAt)
-  )
-    throw new Error('Tar changed since listing. Refresh the BIDS tree.');
-  if (!before.isFile()) throw new Error('Tar indexing requires an ordinary file.');
-  if (!before.size || (!selection?.prefixOnly && before.size > limits.scanBytes))
-    throw new Error('Tar source is empty or exceeds the scan limit.');
-  // A replacement symlink can point back to the original file on hosts without
-  // O_NOFOLLOW. Check both the descriptor and the path before reading any bytes.
+  const candidate = await tarCandidate(path);
+  signal.throwIfAborted();
   const handle = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
   try {
-    if (
-      !sameFileRevision(before, await handle.stat()) ||
-      !sameFileRevision(before, await lstat(path))
-    )
+    const before = await handle.stat();
+    // On hosts without O_NOFOLLOW a new link can still resolve to the same file.
+    if (!sameFileRevision(candidate, before) || !sameFileRevision(before, await lstat(path)))
       throw new Error('Tar source changed while opening.');
+    if (
+      selection &&
+      (before.size !== selection.ref.revision.size ||
+        before.mtimeMs !== selection.ref.revision.modifiedAt)
+    )
+      throw new Error('Tar changed since listing. Refresh the BIDS tree.');
+    if (!before.size || (!selection?.prefixOnly && before.size > limits.scanBytes))
+      throw new Error('Tar source is empty or exceeds the scan limit.');
     signal.throwIfAborted();
     // Destroying a FileHandle read stream on an early stop can close its descriptor.
     // Prefix scans own positional reads so the descriptor survives final revision checks.
