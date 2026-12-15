@@ -28,12 +28,7 @@ export default defineConfig({
     '--extensions-dir=' + join(temporary, 'extensions'),
     // Headless CI has no GPU; opt in only for trusted synthetic test content.
     ...(process.env.BIDS_EXPLORER_TEST_SOFTWARE_WEBGL === '1'
-      ? [
-          '--use-gl=angle',
-          '--use-angle=swiftshader-webgl',
-          ...(process.platform === 'darwin' ? ['--ignore-gpu-blocklist'] : []),
-          '--enable-unsafe-swiftshader',
-        ]
+      ? ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader']
       : []),
     '--disable-extensions',
     '--skip-welcome',
