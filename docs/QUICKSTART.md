@@ -6,7 +6,7 @@ If your study is already on a server, use the [Remote SSH walkthrough](REMOTE_SS
 
 ## 1. Install the extension
 
-Install desktop [VS Code](https://code.visualstudio.com/) 1.96 or newer. In its **Extensions** view, find **BIDS Explorer** by **Darcy Quesnel (`MCIN-dlq`)** and choose **Install**. You can also use the [Marketplace page](https://marketplace.visualstudio.com/items?itemName=MCIN-dlq.bids-explorer).
+Install desktop [VS Code](https://code.visualstudio.com/) 1.96 or newer on **macOS, Linux, or Windows**. In its **Extensions** view, find **BIDS Explorer** by **Darcy Quesnel (`MCIN-dlq`)** and choose **Install**. You can also use the [Marketplace page](https://marketplace.visualstudio.com/items?itemName=MCIN-dlq.bids-explorer).
 
 For manual installation, download the VSIX from the [latest GitHub release](https://github.com/dlq/bids-explorer/releases/latest), then choose **Extensions → … → Install from VSIX…**. If an older development copy is installed under publisher `bids-explorer-dev`, disable or uninstall it first.
 

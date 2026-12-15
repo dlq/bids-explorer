@@ -162,8 +162,8 @@ suite('BIDS Explorer directory workflows', () => {
             }
           });
       }
-      await rm(first, { recursive: true, force: true });
-      await rm(second, { recursive: true, force: true });
+      await rm(first, { recursive: true, force: true, maxRetries: 5 });
+      await rm(second, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 

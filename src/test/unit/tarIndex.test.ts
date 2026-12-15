@@ -238,7 +238,7 @@ void test('plain and gzip selected reads return exact bytes and cancel during pa
 
 void test('tar rejects path replacement between lstat and open before reading selected or indexed bytes', async (t) => {
   for (const selected of [false, true]) {
-    for (const replacement of ['file', 'directory', 'symlink']) {
+    for (const replacement of ['file', 'directory', 'symlink', 'after-open']) {
       await fixture(async (folder) => {
         const file = join(folder, 'source.tar');
         const uri = pathToFileURL(file).href;
@@ -252,12 +252,17 @@ void test('tar rejects path replacement between lstat and open before reading se
         let read = false;
         let emitted = false;
         const mock = t.mock.method(fs, 'open', async (...args: Parameters<typeof originalOpen>) => {
+          // Simulate a host where the open descriptor retains its original revision
+          // even after the path has been replaced by a link to the same file.
+          const original = replacement === 'after-open' ? await originalOpen(...args) : undefined;
+          const revision = await original?.stat();
           // Keep the original inode alive so replacement cannot reuse it.
           await fs.rename(file, join(folder, 'original.tar'));
           if (replacement === 'file') await writeFile(file, bytes);
           else if (replacement === 'directory') await fs.mkdir(file);
           else await symlink(join(folder, 'original.tar'), file);
-          const handle = await originalOpen(...args);
+          const handle = original ?? (await originalOpen(...args));
+          if (revision) t.mock.method(handle, 'stat', () => Promise.resolve(revision));
           opened = true;
           const close = handle.close.bind(handle);
           handle.close = async () => {

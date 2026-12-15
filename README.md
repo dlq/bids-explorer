@@ -23,11 +23,13 @@ _Functional MRI example from the public [OpenNeuro ds007661 dataset](https://ope
 
 ## Install and try it
 
+BIDS Explorer supports **macOS, Linux, and Windows** with desktop VS Code 1.96 or newer. On Windows hosts, BIDS Explorer rescans ZIP and tar inventories and SquashFS availability when you reopen a study. See [platform and format limits](docs/COMPATIBILITY.md).
+
 **[Five-minute Quickstart](docs/QUICKSTART.md)** · Open a T1-weighted MRI from a 13 MB public sample, explore the Imaging controls and find the original file. No terminal commands needed. For a study on a server, follow the [Remote SSH walkthrough](docs/REMOTE_SSH.md).
 
 **[Everyday workflows](docs/EVERYDAY_WORKFLOWS.md)** · Look up participant attributes, check session and pipeline coverage, and trace scan metadata to its source.
 
-1. Install [desktop VS Code](https://code.visualstudio.com/) 1.96 or newer.
+1. Install [desktop VS Code](https://code.visualstudio.com/).
 2. Install [BIDS Explorer from the Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=MCIN-dlq.bids-explorer), published by **Darcy Quesnel (`MCIN-dlq`)**. For manual installation, use the [VSIX from the latest GitHub release](https://github.com/dlq/bids-explorer/releases/latest) with **Extensions → … → Install from VSIX…**.
 3. Open a study folder you trust. In the **Explorer** sidebar, expand **BIDS**. A folder containing `dataset_description.json` appears automatically; otherwise choose **Add Dataset**.
 4. Expand a participant, a session if present, and a modality, then select a scan. Choose **Image controls** to show its parameters and viewing controls.
