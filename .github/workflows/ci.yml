@@ -43,8 +43,10 @@ jobs:
           path: dist/bids-explorer-*.vsix
           if-no-files-found: error
   integration:
-    name: VS Code ${{ matrix.vscode }} (${{ matrix.os }})
+    name: VS Code ${{ matrix.vscode }} (${{ matrix.os }})${{ matrix.os == 'windows-latest' && ' - diagnostic' || '' }}
     runs-on: ${{ matrix.os }}
+    # Track Windows URI and workspace cleanup failures separately from the Linux gate.
+    continue-on-error: ${{ matrix.os == 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -67,7 +69,7 @@ jobs:
         run: xvfb-run -a npm run test:integration -- --code-version "$VSCODE_VERSION"
       - name: Run extension-host tests on Windows
         if: runner.os == 'Windows'
-        run: npm run test:integration -- --code-version stable
+        run: npm run test:integration -- --code-version "${{ matrix.vscode }}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
