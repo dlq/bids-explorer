@@ -230,6 +230,23 @@ void test('readable suffixes keep exact task, acquisition, run and other distinc
   assert.equal(displayFileDetails(grouped), displayFileDetails(source));
 });
 
+void test('field-map magnitude labels preserve run numbers and source identity', () => {
+  for (const [suffix, label] of [
+    ['magnitude', 'Magnitude'],
+    ['magnitude1', 'Magnitude 1'],
+    ['magnitude2', 'Magnitude 2'],
+  ] as const) {
+    for (const extension of ['.nii', '.nii.gz', '.json']) {
+      const path = `sub-01/fmap/sub-01_run-02_${suffix}${extension}`;
+      const source = entry(path, 'file');
+      const original = { ...source };
+      assert.equal(displayEntryLabel(source), label, path);
+      assert.equal(displayFileDetails(source), 'Run 02', path);
+      assert.deepEqual(source, original);
+    }
+  }
+});
+
 void test('logical entity vocabulary preserves indices and custom labels without inventing measurements', () => {
   const labels = [
     ['run-001', 'Run 001'],
