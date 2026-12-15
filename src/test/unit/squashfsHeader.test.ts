@@ -83,8 +83,8 @@ void test('SquashFS inspection is positional, cancellable and revision checked',
     };
     await inspectSquashfs(uri, signal, io);
     for (const [changes, error] of [
-      [{ ino: revision.ino + 1 }, /while opening/],
-      [{ dev: revision.dev + 1 }, /while opening/],
+      [{ ino: revision.ino === 0 ? 1 : 0 }, /while opening/],
+      [{ dev: revision.dev === 0 ? 1 : 0 }, /while opening/],
       [{ size: revision.size + 1 }, /while opening/],
       [{ mtimeMs: revision.mtimeMs + 1 }, /while opening/],
       [{ ctimeMs: revision.ctimeMs + 1 }, /while opening/],

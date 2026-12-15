@@ -26,10 +26,14 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+        if: runner.os == 'Linux'
+      # Linux enforces per-file coverage, including POSIX-only persistence paths.
+      - run: npm run format:check && npm test
+        if: runner.os == 'Windows'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: always()
+        if: always() && runner.os == 'Linux'
         with:
-          name: unit-coverage-${{ matrix.os }}
+          name: unit-coverage
           path: coverage/unit/
           if-no-files-found: warn
       - run: npm run package

@@ -16,7 +16,7 @@ import {
   open,
   rename,
 } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { hostname, tmpdir } from 'node:os';
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -66,7 +66,7 @@ async function fixture(
 }
 void test('archive URI identity round-trips literal paths and duplicate ordinals, rejecting malformed references', () => {
   const ref: ArchiveRef = {
-    sourceUri: 'file:///archive%20name.zip',
+    sourceUri: pathToFileURL('archive name.zip').href,
     memberPath: 'sub-01/a +%#?.json',
     memberIndex: 2,
     revision: { size: 123, modifiedAt: 1.25 },
@@ -74,7 +74,8 @@ void test('archive URI identity round-trips literal paths and duplicate ordinals
   const uri = archiveResourceUri(ref);
   assert.deepEqual(parseArchiveUri(uri), ref);
   assert.equal(resourcePath(uri), ref.memberPath);
-  assert.equal(resourcePath('file:///a%20b.json'), '/a b.json');
+  const localPath = join(tmpdir(), 'a b.json');
+  assert.equal(resourcePath(pathToFileURL(localPath).href), localPath);
   assert.match(resourceLabel(uri), /member 2/);
   assert.equal(resourceLabel('file:///a.json'), 'file:///a.json');
   assert.notEqual(uri, archiveResourceUri({ ...ref, memberIndex: 3 }));
@@ -400,8 +401,14 @@ void test('MRI cache extracts only one verified member, publishes privately, reu
     const cache = new ArchiveImageCache(join(folder, 'cache'));
     const result = await cache.materialize(uri, signal());
     assert.deepEqual(await readFile(fileURLToPath(result)), payload);
-    assert.equal((await lstat(fileURLToPath(result))).mode & 0o777, 0o400);
-    assert.equal((await lstat(cache.root)).mode & 0o777, 0o700);
+    const mode = (await lstat(fileURLToPath(result))).mode;
+    if (process.platform === 'win32') {
+      // Windows exposes the read-only attribute, not POSIX owner/group permissions.
+      assert.equal(mode & 0o222, 0);
+    } else {
+      assert.equal(mode & 0o777, 0o400);
+      assert.equal((await lstat(cache.root)).mode & 0o777, 0o700);
+    }
     const cachedFolder = join(fileURLToPath(result), '..');
     const provenance = JSON.parse(await readFile(join(cachedFolder, 'source.json'), 'utf8')) as {
       source: ArchiveRef;
@@ -585,7 +592,7 @@ void test('image cache excludes overlapping clears and refuses unsafe activity s
     await mkdir(active);
     await assert.rejects(cache.retain(), /being cleared/);
     assert.equal(await cache.clear(), false);
-    assert.deepEqual(await readdir(directory), [active.split('/').pop()]);
+    assert.deepEqual(await readdir(directory), [basename(active)]);
     await rm(active, { recursive: true });
     const stale = join(directory, `use-${host}-12345-${randomUUID()}`);
     await mkdir(stale);

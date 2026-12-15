@@ -13,7 +13,7 @@ import { readTextSnapshot } from '../../sources/textSnapshotReader';
 import { squashfsFiles } from '../squashfsFixture';
 import { tarFixture, tarRecord } from '../tarFixture';
 
-const datasetUri = 'file:///study';
+const datasetUri = pathToFileURL('study').href;
 const revision = { size: 10, modifiedAt: 1 };
 const entry = (
   relativePath: string,
@@ -35,7 +35,7 @@ const snapshot: TextSnapshot = { text: '', sourceUri: table.uri, revision, captu
 const archive = (source: DirectoryEntry, memberPath: string, memberIndex = 0): DirectoryEntry => ({
   ...source,
   archive: {
-    sourceUri: 'file:///study/data.zip',
+    sourceUri: datasetUri + '/data.zip',
     containerPath: 'data.zip',
     memberPath,
     memberIndex,
@@ -104,7 +104,7 @@ void test('uses the archived table’s physical identity and container revision'
   };
   assert.equal((await find(filename, data)).status, 'found');
   for (const archiveSource of [
-    { ...data.archiveSource, sourceUri: 'file:///other.zip' },
+    { ...data.archiveSource, sourceUri: pathToFileURL('other.zip').href },
     { ...data.archiveSource, memberPath: 'other.tsv' },
     { ...data.archiveSource, memberIndex: 5 },
   ]) {
@@ -153,7 +153,11 @@ void test('separates missing, unreadable, unchecked and stale scope', async () =
   assert.equal((await find()).status, 'stale');
   branches.set(subject.relativePath, [table, { ...modality, kind: 'symlink' }]);
   assert.equal((await find()).status, 'unreadable');
-  branches.set(subject.relativePath, [table, modality, { ...modality, uri: 'file:///second' }]);
+  branches.set(subject.relativePath, [
+    table,
+    modality,
+    { ...modality, uri: pathToFileURL('second').href },
+  ]);
   assert.equal((await find()).status, 'unchecked');
   branches.set(subject.relativePath, [table, modality]);
   branches.delete(modality.relativePath);
