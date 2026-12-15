@@ -77,6 +77,7 @@ const suffixLabels = new Map([
   ['epi', 'EPI'],
   ['fieldmap', 'Field map'],
   ['phasediff', 'Phase difference'],
+  ['magnitude', 'Magnitude'],
   ['magnitude1', 'Magnitude 1'],
   ['magnitude2', 'Magnitude 2'],
   ['phase1', 'Phase 1'],
