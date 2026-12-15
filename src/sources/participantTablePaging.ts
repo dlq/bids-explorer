@@ -42,6 +42,13 @@ export async function loadParticipantPreview(uri: string, signal: AbortSignal) {
   return { dictionary };
 }
 
+// Reject known links and special files before opening. The descriptor supplies the scan bounds.
+async function participantTableCandidate(path: string) {
+  const candidate = await lstat(path);
+  if (!candidate.isFile()) throw new Error('Participants preview requires an ordinary file.');
+  return candidate;
+}
+
 export async function scanParticipantTable(
   uri: string,
   page: number,
@@ -112,16 +119,20 @@ export async function scanParticipantTable(
       await streamArchiveMember(uri, archiveSource, signal, limit, consume, start);
     } else {
       const path = fileURLToPath(uri);
-      const before = await lstat(path);
-      if (!before.isFile()) throw new Error('Participants preview requires an ordinary file.');
-      modifiedAt = before.mtimeMs;
+      signal.throwIfAborted();
+      const candidate = await participantTableCandidate(path);
+      signal.throwIfAborted();
       const handle = await open(
         path,
         constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
       );
       try {
-        if (!sameFileRevision(before, await handle.stat()))
+        const before = await handle.stat();
+        // A replacement link can resolve to the original file on hosts without O_NOFOLLOW.
+        if (!sameFileRevision(candidate, before) || !sameFileRevision(before, await lstat(path)))
           throw new Error('Participants table changed while opening.');
+        signal.throwIfAborted();
+        modifiedAt = before.mtimeMs;
         await start({ bytes: before.size });
         const buffer = Buffer.alloc(64 * 1024);
         while (bytes < totalBytes) {

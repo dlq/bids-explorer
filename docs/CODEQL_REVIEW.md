@@ -58,3 +58,9 @@ Each finding was dismissed as **used in tests**, with an individual explanation.
 [Alert 20](https://github.com/dlq/bids-explorer/security/code-scanning/20) flagged the same open as alert 3 after the Windows path check changed. The preliminary snapshot rejects known links and special files and identifies the expected file. The opened descriptor now supplies the scan bounds, selected-member revision check and published revision. Before reading, the reader matches the descriptor against the candidate and checks that the path still names the same ordinary file. It repeats both descriptor and path checks before returning success. These checks detect observed changes without providing an atomic filesystem snapshot.
 
 The replacement regression exercises inventory, full-member and prefix reads. It verifies that replacement prevents stream creation, positional reads and member callbacks, and that every acquired descriptor closes. Cancellation during the preliminary lookup also prevents opening the file.
+
+## Participant table follow-up
+
+For [alert 12](https://github.com/dlq/bids-explorer/security/code-scanning/12), the loose participant table reader now takes its size and modification time from the opened descriptor. It compares the descriptor with the original candidate and rechecks the path before starting the scan, including when a link still points to the original file. Both checks run again before the page is returned.
+
+Regression tests verify that a replacement file or link prevents the first read and closes the descriptor. Cancellation during lookup prevents opening the file. Archive-backed tables continue to use their archive readers.
