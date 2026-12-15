@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { extensionId } from '../extensionId';
 import { strict as assert } from 'node:assert';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -34,8 +35,8 @@ suite('Metadata-based tree descriptions', () => {
     let root: DirectoryEntry | undefined;
     const element = (path: string, kind: DirectoryEntry['kind'] = 'directory'): EntryElement =>
       provider.element({
-        datasetUri: rootUri.toString(),
-        uri: vscode.Uri.file(join(folder, path)).toString(),
+        datasetUri: pathToFileURL(rootUri.fsPath).href,
+        uri: pathToFileURL(vscode.Uri.file(join(folder, path)).fsPath).href,
         relativePath: path,
         name: path.split('/').at(-1)!,
         kind,
@@ -71,7 +72,7 @@ suite('Metadata-based tree descriptions', () => {
       assert.equal(rootTooltip.isTrusted, false);
       assert.equal(rootTooltip.supportHtml, false);
       assert.equal(provider.getTreeItem(rootElement).id, initial.id);
-      assert.equal(provider.getTreeItem(rootElement).resourceUri?.toString(), root.uri);
+      assert.equal(provider.getTreeItem(rootElement).resourceUri?.toString(), rootUri.toString());
       assert.equal(provider.getTreeItem(subject).description, 'Participant');
       assert.equal(provider.descriptionSnapshot(subject.entry)?.status, 'unloaded');
       await described(task, 'Resting state');
@@ -106,7 +107,7 @@ suite('Metadata-based tree descriptions', () => {
       assert.equal(details.treeDescription.description.evidence[0].line, 2);
       assert.equal(
         details.treeDescription.description.evidence[0].sourceUri,
-        vscode.Uri.file(join(folder, 'participants.tsv')).toString(),
+        pathToFileURL(vscode.Uri.file(join(folder, 'participants.tsv')).fsPath).href,
       );
       await put('participants.tsv', 'participant_id\tlabel\nsub-001\tAlice\nsub-001\tOther');
       provider.refresh(subject);

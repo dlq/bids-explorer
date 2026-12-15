@@ -127,7 +127,7 @@ suite('Task metadata and event-file entry points', () => {
       for (const panel of panels) panel.dispose();
       provider.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });

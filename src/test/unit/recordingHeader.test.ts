@@ -192,7 +192,7 @@ void test('source replacement, early EOF, cancellation and changed rereads close
         stat: async (file) => {
           const stat = await lstat(file);
           paths++;
-          if (scenario === 'path-change' && paths > 1) stat.ino++;
+          if (scenario === 'path-change' && paths > 1) stat.ino = stat.ino === 0 ? 1 : 0;
           return stat;
         },
         open: async (file) => {
@@ -206,7 +206,7 @@ void test('source replacement, early EOF, cancellation and changed rereads close
               const stat = await handle.stat();
               stats++;
               if (scenario === 'open-change' || (scenario === 'end-change' && stats > 1))
-                stat.ino++;
+                stat.ino = stat.ino === 0 ? 1 : 0;
               return stat;
             },
             read: async (buffer, offset, length, position) => {

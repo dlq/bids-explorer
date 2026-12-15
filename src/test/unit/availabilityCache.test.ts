@@ -45,6 +45,12 @@ void test('SquashFS availability survives a new cache instance and invalidates o
     const load = () => new AvailabilityCache(storage).load(root, signal, scan);
     assert.deepEqual(await load(), index);
     assert.deepEqual(await load(), index);
+    if (process.platform === 'win32') {
+      // A directory without verifiable private mode bits must never receive a snapshot.
+      assert.equal(scans, 2);
+      assert.deepEqual(await readdir(storage), []);
+      return;
+    }
     assert.equal(scans, 1);
     const warm = await load();
     assert.deepEqual(
@@ -130,11 +136,12 @@ void test('availability avoids persisting changing or mixed inputs and retries i
     await rm(join(dataset, 'mixed.zip'));
     const incomplete = { ...index, partial: true, retryable: true };
     await cache.load(root, signal, () => Promise.resolve(incomplete));
-    assert.deepEqual(await cache.load(root, signal, scan), incomplete);
+    const persistent = process.platform !== 'win32';
+    assert.deepEqual(await cache.load(root, signal, scan), persistent ? incomplete : index);
     assert.deepEqual(await cache.load(root, signal, scan, true), index);
     assert.deepEqual(
       await cache.load(root, signal, () => Promise.resolve(incomplete), true),
-      index,
+      persistent ? index : incomplete,
     );
     const linkedPath = join(folder, 'linked');
     await mkdir(linkedPath);
@@ -156,11 +163,11 @@ void test('availability avoids persisting changing or mixed inputs and retries i
     await writeFile(linkedShard, 'initial revision');
     await loadLinked();
     await loadLinked();
-    assert.equal(scans, 2);
+    assert.equal(scans, persistent ? 2 : 3);
     await writeFile(linkedShard, 'updated revision');
     await loadLinked();
     await loadLinked();
-    assert.equal(scans, 3);
+    assert.equal(scans, persistent ? 3 : 5);
     const controller = new AbortController();
     await assert.rejects(
       cache.load(directoryRoot(pathToFileURL(shard).href), controller.signal, () => {

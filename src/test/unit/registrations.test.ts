@@ -1,4 +1,5 @@
 import { strict as assert } from 'node:assert';
+import { pathToFileURL } from 'node:url';
 import { test } from 'node:test';
 import { DatasetBrowser } from '../../core/browser';
 import { DatasetRegistrations, type RegistrationStorage } from '../../core/registrations';
@@ -15,7 +16,13 @@ void test('restoration tolerates corrupt state without statting unavailable data
     null,
     42,
     {},
-    ['file:///missing', 'https://invalid.example', null, 12, 'file:///missing'],
+    [
+      pathToFileURL('missing').href,
+      'https://invalid.example',
+      null,
+      12,
+      pathToFileURL('missing').href,
+    ],
   ]) {
     const browser = new DatasetBrowser(source);
     new DatasetRegistrations(
@@ -46,8 +53,8 @@ void test('serialized add/remove writes retain every dataset and restored regist
   const browser = new DatasetBrowser(source),
     registrations = new DatasetRegistrations(browser, store, directoryRoot);
   const [a, b] = await Promise.all([
-    registrations.add('file:///one'),
-    registrations.add('file:///two'),
+    registrations.add(pathToFileURL('one').href),
+    registrations.add(pathToFileURL('two').href),
   ]);
   assert.deepEqual(saved, [a.uri, b.uri]);
   assert.equal(await registrations.add(a.uri), a);
@@ -78,11 +85,11 @@ void test('failed persistence and source errors do not change browsing state or 
     },
     directoryRoot,
   );
-  await assert.rejects(registrations.add('file:///one'), /storage full/);
+  await assert.rejects(registrations.add(pathToFileURL('one').href), /storage full/);
   assert.deepEqual(browser.datasets(), []);
   await assert.rejects(registrations.add('bad'), /missing/);
   fail = false;
-  const root = await registrations.add('file:///one');
+  const root = await registrations.add(pathToFileURL('one').href);
   fail = true;
   await assert.rejects(registrations.remove(root), /storage full/);
   assert.deepEqual(browser.datasets(), [root]);

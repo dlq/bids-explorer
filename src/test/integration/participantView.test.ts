@@ -70,7 +70,10 @@ suite('Participant derivatives view', () => {
       const [anat] = await api.provider.getChildren(groups[0]);
       const [metadata] = await api.provider.getChildren(anat);
       const item = api.provider.getTreeItem(metadata);
-      assert.equal(item.resourceUri?.fsPath, join(folder, paths[1], 'sub-01_ses-2_T1w.json'));
+      assert.equal(
+        item.resourceUri?.fsPath,
+        vscode.Uri.file(join(folder, paths[1], 'sub-01_ses-2_T1w.json')).fsPath,
+      );
       assert.equal(item.command?.command, 'bidsExplorer.openFile');
       assert(roots.some((row) => row.type === 'entry' && row.entry.name === 'derivatives'));
       assert.equal(api.provider.getParent(subject)?.type, 'entry');
@@ -134,7 +137,7 @@ suite('Participant derivatives view', () => {
       const externalPath = join(folder, 'separate-preproc');
       const externalAnat = join(externalPath, 'sub-01', 'anat');
       await mkdir(externalAnat, { recursive: true });
-      await writeFile(join(externalAnat, 'sub-01_T1w.nii'), '');
+      await writeFile(vscode.Uri.file(join(externalAnat, 'sub-01_T1w.nii')).fsPath, '');
       await mkdir(join(externalPath, 'sub-01', 'ses-1', 'anat'), { recursive: true });
       await writeFile(join(externalPath, 'sub-01', 'ses-1', 'anat', 'sub-01_ses-1_T1w.nii'), '');
       const external = await vscode.commands.executeCommand<DirectoryEntry>(
@@ -169,7 +172,7 @@ suite('Participant derivatives view', () => {
         const [image] = await api.provider.getChildren(linkedAnat);
         assert.equal(
           api.provider.getTreeItem(image).resourceUri?.fsPath,
-          join(externalAnat, 'sub-01_T1w.nii'),
+          vscode.Uri.file(join(externalAnat, 'sub-01_T1w.nii')).fsPath,
         );
         const linkedPanel = await vscode.commands.executeCommand<vscode.WebviewPanel>(
           'bidsExplorer.showAvailability',

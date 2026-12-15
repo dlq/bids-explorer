@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, readdir, stat, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, sep } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { DatasetBrowser } from '../out/core/browser.js';
@@ -35,7 +35,7 @@ async function folderFiles(root) {
     // Chromium and WebKit hand the provider file handles. Keep large pixel files
     // out of this metadata test's memory while allowing exact reads of sidecars.
     const file = {
-      webkitRelativePath: basename(root) + '/' + relative,
+      webkitRelativePath: basename(root) + '/' + relative.split(sep).join('/'),
       lastModified: info.mtimeMs,
       size: info.size,
       async arrayBuffer() {

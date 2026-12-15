@@ -111,7 +111,7 @@ void test('window reads are source-bound, bounded and cancelled without publishi
           const result = await lstat(path);
           paths++;
           if (scenario === 'snapshot-change' || (scenario === 'path-change' && paths > 1))
-            result.ino++;
+            result.ino = result.ino === 0 ? 1 : 0;
           if (scenario === 'link') result.isSymbolicLink = () => true;
           return result;
         },
@@ -126,7 +126,7 @@ void test('window reads are source-bound, bounded and cancelled without publishi
               const value = await handle.stat();
               stats++;
               if (scenario === 'open-change' || (scenario === 'end-change' && stats > 1))
-                value.ino++;
+                value.ino = value.ino === 0 ? 1 : 0;
               return value;
             },
             read: async (buffer, offset, length, position) => {

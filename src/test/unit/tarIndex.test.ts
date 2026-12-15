@@ -280,7 +280,9 @@ void test('tar rejects path replacement between lstat and open before reading se
             : indexTar(uri, new AbortController().signal);
           await assert.rejects(
             operation,
-            replacement === 'symlink' ? /ELOOP/ : /changed while opening/,
+            replacement === 'symlink' && process.platform !== 'win32'
+              ? /ELOOP/
+              : /changed while opening/,
           );
           assert.equal(read, false, 'No archive bytes may be read through the replaced path');
           assert.equal(emitted, false, 'No selected payload may escape the revision check');

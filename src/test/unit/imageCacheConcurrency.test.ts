@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { mkdtemp, mkdir, writeFile, readFile, readdir, lstat, rm, symlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { setTimeout } from 'node:timers/promises';
 import { test } from 'node:test';
@@ -213,7 +213,7 @@ void test('queue orders concurrent requests and keeps choosing/live/foreign owne
       );
       controller.abort();
       await assert.rejects(waiting, { name: 'AbortError' });
-      assert.deepEqual(await readdir(queue), [marker.split('/').pop()]);
+      assert.deepEqual(await readdir(queue), [basename(marker)]);
       await rm(marker, { recursive: true });
     }
     const order: number[] = [];

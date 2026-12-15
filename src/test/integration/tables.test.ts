@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { assertHostMessages } from './assertHostMessages';
 import { extensionId } from '../extensionId';
 import { strict as assert } from 'node:assert';
@@ -161,14 +162,14 @@ suite('Scan row navigation', () => {
       await vscode.commands.executeCommand(
         'bidsExplorer.removeDataset',
         provider.element({
-          datasetUri: rootUri.toString(),
+          datasetUri: pathToFileURL(rootUri.fsPath).href,
           uri: rootUri.toString(),
           relativePath: '',
           name: folder,
           kind: 'directory',
         }),
       );
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -290,7 +291,7 @@ suite('Read-only participant tables', () => {
       panel?.dispose();
       provider.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
@@ -339,7 +340,10 @@ suite('Read-only participant tables', () => {
       await mkdir(join(folder, 'other'));
       const other = vscode.Uri.file(join(folder, 'other/participants.tsv'));
       await writeFile(other.fsPath, 'participant_id\nsub-02');
-      assert.equal((await rendered(await manager.open(other), 1)).sourceUri, other.toString());
+      assert.equal(
+        (await rendered(await manager.open(other), 1)).sourceUri,
+        pathToFileURL(other.fsPath).href,
+      );
       // A cancelled preview command must not fall through to opening the raw file.
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       // eslint-disable-next-line @typescript-eslint/unbound-method -- Restored to the prototype, never called unbound.
@@ -360,7 +364,7 @@ suite('Read-only participant tables', () => {
     } finally {
       manager.dispose();
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
   for (const kind of ['sessions', 'scans'] as const) {
@@ -387,7 +391,7 @@ suite('Read-only participant tables', () => {
         await writeFile(local.fsPath, '{"note":{"Description":"Local definition"}}');
         await vscode.commands.executeCommand('bidsExplorer.addDataset', rootUri);
         const entry = provider.element({
-          datasetUri: rootUri.toString(),
+          datasetUri: pathToFileURL(rootUri.fsPath).href,
           uri: uri.toString(),
           name,
           relativePath: relative,
@@ -432,14 +436,16 @@ suite('Read-only participant tables', () => {
         );
       } finally {
         panel?.dispose();
-        const root = provider.browser.datasets().find((entry) => entry.uri === rootUri.toString());
+        const root = provider.browser
+          .datasets()
+          .find((entry) => entry.uri === pathToFileURL(rootUri.fsPath).href);
         if (root)
           await vscode.commands.executeCommand(
             'bidsExplorer.removeDataset',
             provider.element(root),
           );
         await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-        await rm(folder, { recursive: true, force: true });
+        await rm(folder, { recursive: true, force: true, maxRetries: 5 });
       }
     });
   }
@@ -491,7 +497,7 @@ suite('Large Participants tables', () => {
       assert.equal(await readFile(uri.fsPath, 'utf8'), contents);
     } finally {
       manager.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });

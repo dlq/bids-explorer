@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
 import { mkdtemp, mkdir, writeFile, readFile, rm, symlink } from 'node:fs/promises';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import type { DirectoryEntry } from '../../core/directory';
@@ -277,7 +277,7 @@ void test('recording table failures distinguish absence, unsafe/unreadable files
     const children = source.children.bind(source);
     source.children = async (...args) =>
       (await children(...args)).map((e) =>
-        e.name === path.split('/').at(-1) ? { ...e, paging: { page: 2, failures: 0 } } : e,
+        e.name === basename(path) ? { ...e, paging: { page: 2, failures: 0 } } : e,
       );
     assert.equal(
       (await loadRecordingMetadata(source, target, signal())).channels.status,

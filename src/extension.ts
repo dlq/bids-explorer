@@ -325,7 +325,9 @@ export function activate(context: vscode.ExtensionContext): {
     const root = browser
       .datasets()
       .map((entry) => entry.uri)
-      .filter((root) => uri.toString().startsWith(root.replace(/\/$/, '') + '/'))
+      .filter((root) =>
+        uri.toString().startsWith(vscode.Uri.parse(root).toString().replace(/\/$/, '') + '/'),
+      )
       .sort((a, b) => b.length - a.length)[0];
     const path =
       root && uri.scheme === 'file'

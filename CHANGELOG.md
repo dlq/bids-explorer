@@ -6,6 +6,8 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ### Fixed
 
+- Keep the registered dataset context and reuse the same preview when opening sessions or scans tables from the Windows file explorer and the BIDS tree.
+
 - Show **Magnitude** for unnumbered field-map images and their JSON sidecars in the extension and web trees. **Magnitude 1** and **Magnitude 2** keep their numbered labels.
 
 ### Research prototype

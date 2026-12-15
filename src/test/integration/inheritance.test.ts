@@ -1,3 +1,4 @@
+import { pathToFileURL } from 'node:url';
 import { extensionId } from '../extensionId';
 import { strict as assert } from 'node:assert';
 import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises';
@@ -31,7 +32,7 @@ suite('Inherited metadata inspection', () => {
       );
       const element = provider.element({
         datasetUri: root.uri,
-        uri: vscode.Uri.file(image).toString(),
+        uri: pathToFileURL(vscode.Uri.file(image).fsPath).href,
         relativePath: 'sub-01/dwi/sub-01_dwi.nii',
         name: 'sub-01_dwi.nii',
         kind: 'file',
@@ -98,7 +99,7 @@ suite('Inherited metadata inspection', () => {
     } finally {
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       provider.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });

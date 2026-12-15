@@ -68,7 +68,8 @@ void test('a new directory source reuses inventories and only rescans a replaced
     assert.equal(scans, 2);
     const reloaded = source();
     const restored = await browse(reloaded);
-    assert.equal(scans, 2);
+    // Windows mode bits cannot establish a private cache. Browsing must rescan.
+    assert.equal(scans, process.platform === 'win32' ? 4 : 2);
     assert.deepEqual(
       restored[0][1].map((row) => row.archive?.memberIndex),
       [0, 1],
@@ -85,7 +86,7 @@ void test('a new directory source reuses inventories and only rescans a replaced
     reloaded.refresh(archive);
     assert.equal((await reloaded.children(archive, signal))[0].name, 'T2w.nii');
     await browse(source());
-    assert.equal(scans, 3);
+    assert.equal(scans, process.platform === 'win32' ? 7 : 3);
   });
 });
 
@@ -99,6 +100,13 @@ void test('tar browsing publishes a complete reusable inventory and cache failur
     assert.equal((await source.children(archive, signal))[0].name, 'T1w.nii');
     const fingerprint = await archiveFingerprint(uri(tar));
     const stored = await cache.read(fingerprint, signal);
+    if (process.platform === 'win32') {
+      assert.equal(stored, undefined);
+      assert.deepEqual(await readdir(cache.root), []);
+      source.refresh(archive);
+      assert.equal((await source.children(archive, signal))[0].name, 'T1w.nii');
+      return;
+    }
     assert.equal(stored?.members[0].resource.memberPath, 'T1w.nii');
     assert.equal(stored?.members[0].bytes, 4);
     const [file] = await readdir(cache.root);
@@ -137,30 +145,34 @@ void test('tar browsing publishes a complete reusable inventory and cache failur
   });
 });
 
-void test('canceling a replacement write preserves the last complete inventory and removes the temporary file', async (t) => {
-  await fixture(async (folder, cache) => {
-    const zip = join(folder, 'fixture.zip');
-    await writeFile(zip, zipFixture([{ name: 'T1w.nii' }]));
-    const source = uri(zip);
-    const fingerprint = await archiveFingerprint(source);
-    const index = await indexZip(source, signal);
-    await cache.write(index, fingerprint, signal);
-    const names = await readdir(cache.root);
-    const controller = new AbortController();
-    const write = fs.writeFile;
-    const mock = t.mock.method(fs, 'writeFile', async (...args: Parameters<typeof write>) => {
-      await write(...args);
-      controller.abort();
+void test(
+  'canceling a replacement write preserves the last complete inventory and removes the temporary file',
+  { skip: process.platform === 'win32' && 'Requires a POSIX-private inventory directory' },
+  async (t) => {
+    await fixture(async (folder, cache) => {
+      const zip = join(folder, 'fixture.zip');
+      await writeFile(zip, zipFixture([{ name: 'T1w.nii' }]));
+      const source = uri(zip);
+      const fingerprint = await archiveFingerprint(source);
+      const index = await indexZip(source, signal);
+      await cache.write(index, fingerprint, signal);
+      const names = await readdir(cache.root);
+      const controller = new AbortController();
+      const write = fs.writeFile;
+      const mock = t.mock.method(fs, 'writeFile', async (...args: Parameters<typeof write>) => {
+        await write(...args);
+        controller.abort();
+      });
+      try {
+        await assert.rejects(
+          cache.write({ ...index, capturedAt: 'replacement' }, fingerprint, controller.signal),
+          { name: 'AbortError' },
+        );
+      } finally {
+        mock.mock.restore();
+      }
+      assert.deepEqual(await readdir(cache.root), names);
+      assert.equal((await cache.read(fingerprint, signal))?.capturedAt, index.capturedAt);
     });
-    try {
-      await assert.rejects(
-        cache.write({ ...index, capturedAt: 'replacement' }, fingerprint, controller.signal),
-        { name: 'AbortError' },
-      );
-    } finally {
-      mock.mock.restore();
-    }
-    assert.deepEqual(await readdir(cache.root), names);
-    assert.equal((await cache.read(fingerprint, signal))?.capturedAt, index.capturedAt);
-  });
-});
+  },
+);

@@ -30,7 +30,9 @@ suite('Automatic workspace recognition', () => {
     const { provider, ready } = extension.exports;
     await ready;
     const uri = vscode.workspace.workspaceFolders![0].uri.toString();
-    const root = provider.browser.datasets().find((entry) => entry.uri === uri);
+    const root = provider.browser
+      .datasets()
+      .find((entry) => vscode.Uri.parse(entry.uri).toString() === uri);
     assert.ok(root, 'The fixture workspace should be recognized automatically');
     assert.equal(provider.browser.snapshot(root).coverage, 'unknown');
   });
@@ -47,10 +49,14 @@ suite('Automatic workspace recognition', () => {
       let index = vscode.workspace.workspaceFolders!.length;
       assert.ok(vscode.workspace.updateWorkspaceFolders(index, 0, { uri }));
       await waitFor(() =>
-        provider.browser.datasets().some((entry) => entry.uri === uri.toString()),
+        provider.browser
+          .datasets()
+          .some((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString()),
       );
       assert.equal(
-        provider.browser.datasets().filter((entry) => entry.uri === uri.toString()).length,
+        provider.browser
+          .datasets()
+          .filter((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString()).length,
         1,
       );
       index = vscode.workspace.workspaceFolders!.findIndex(
@@ -58,12 +64,17 @@ suite('Automatic workspace recognition', () => {
       );
       assert.ok(vscode.workspace.updateWorkspaceFolders(index, 1));
       await waitFor(
-        () => !provider.browser.datasets().some((entry) => entry.uri === uri.toString()),
+        () =>
+          !provider.browser
+            .datasets()
+            .some((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString()),
       );
       index = vscode.workspace.workspaceFolders!.length;
       assert.ok(vscode.workspace.updateWorkspaceFolders(index, 0, { uri }));
       await waitFor(() =>
-        provider.browser.datasets().some((entry) => entry.uri === uri.toString()),
+        provider.browser
+          .datasets()
+          .some((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString()),
       );
       await vscode.commands.executeCommand('bidsExplorer.addDataset', uri);
       index = vscode.workspace.workspaceFolders!.findIndex(
@@ -83,7 +94,9 @@ suite('Automatic workspace recognition', () => {
       });
       // A Refresh waits for any recognition work; manually registered roots remain.
       await vscode.commands.executeCommand('bidsExplorer.refresh');
-      const retained = provider.browser.datasets().find((entry) => entry.uri === uri.toString());
+      const retained = provider.browser
+        .datasets()
+        .find((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString());
       assert.ok(retained);
       await vscode.commands.executeCommand(
         'bidsExplorer.removeDataset',
@@ -95,10 +108,12 @@ suite('Automatic workspace recognition', () => {
         (item) => item.uri.toString() === uri.toString(),
       );
       if (index >= 0) vscode.workspace.updateWorkspaceFolders(index, 1);
-      const root = provider.browser.datasets().find((entry) => entry.uri === uri.toString());
+      const root = provider.browser
+        .datasets()
+        .find((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString());
       if (root)
         await vscode.commands.executeCommand('bidsExplorer.removeDataset', provider.element(root));
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -169,7 +184,9 @@ suite('BIDS Explorer directory workflows', () => {
       await vscode.commands.executeCommand('bidsExplorer.addDataset', vscode.Uri.file(folder));
       const roots = await provider.getChildren();
       const root = roots.find(
-        (e) => e.type === 'entry' && e.entry.uri === vscode.Uri.file(folder).toString(),
+        (e) =>
+          e.type === 'entry' &&
+          vscode.Uri.parse(e.entry.uri).toString() === vscode.Uri.file(folder).toString(),
       ) as EntryElement;
       assert.ok(root);
       assert.equal(
@@ -184,7 +201,10 @@ suite('BIDS Explorer directory workflows', () => {
         (item) => item.type === 'entry' && item.entry.name === 'README',
       ) as EntryElement;
       await vscode.commands.executeCommand('bidsExplorer.openFile', file);
-      assert.equal(vscode.window.activeTextEditor?.document.uri.toString(), file.entry.uri);
+      assert.equal(
+        vscode.window.activeTextEditor?.document.uri.toString(),
+        vscode.Uri.parse(file.entry.uri).toString(),
+      );
       await vscode.commands.executeCommand('bidsExplorer.showDetails', file);
       const details: unknown = JSON.parse(vscode.window.activeTextEditor.document.getText());
       assert.ok(typeof details === 'object' && details !== null && 'sourceUri' in details);
@@ -192,13 +212,13 @@ suite('BIDS Explorer directory workflows', () => {
       await vscode.commands.executeCommand('bidsExplorer.showInFileExplorer', root);
       assert.ok(
         vscode.workspace.workspaceFolders?.some(
-          (folder) => folder.uri.toString() === root.entry.uri,
+          (folder) => folder.uri.toString() === vscode.Uri.parse(root.entry.uri).toString(),
         ),
       );
       await vscode.commands.executeCommand('bidsExplorer.showInFileExplorer', root);
       assert.equal(
         vscode.workspace.workspaceFolders?.filter(
-          (folder) => folder.uri.toString() === root.entry.uri,
+          (folder) => folder.uri.toString() === vscode.Uri.parse(root.entry.uri).toString(),
         ).length,
         1,
       );
@@ -212,7 +232,9 @@ suite('BIDS Explorer directory workflows', () => {
     } finally {
       const registered = provider.browser
         .datasets()
-        .find((entry) => entry.uri === vscode.Uri.file(folder).toString());
+        .find(
+          (entry) => vscode.Uri.parse(entry.uri).toString() === vscode.Uri.file(folder).toString(),
+        );
       if (registered)
         await vscode.commands.executeCommand(
           'bidsExplorer.removeDataset',
@@ -224,7 +246,7 @@ suite('BIDS Explorer directory workflows', () => {
         ) ?? -1;
       if (workspaceIndex >= 0) vscode.workspace.updateWorkspaceFolders(workspaceIndex, 1);
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
@@ -348,7 +370,7 @@ suite('BIDS Explorer directory workflows', () => {
       subscription.dispose();
     } finally {
       provider.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
@@ -361,7 +383,7 @@ suite('BIDS Explorer directory workflows', () => {
       const root = browser.register(await browser.source.root(vscode.Uri.file(folder).toString()));
       const top = provider.element(root);
       const first = await provider.getChildren(top);
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
       provider.refresh(top);
       const failed = await provider.getChildren(top);
       assert.equal(failed[0], first[0]);
@@ -377,7 +399,7 @@ suite('BIDS Explorer directory workflows', () => {
       assert.deepEqual(await provider.getChildren(top), []);
     } finally {
       provider.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
@@ -403,7 +425,7 @@ suite('BIDS Explorer directory workflows', () => {
       assert.deepEqual(await provider.getChildren(), []);
     } finally {
       provider.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });
@@ -470,7 +492,7 @@ suite('BIDS Explorer unfamiliar entries', () => {
       );
     } finally {
       provider.dispose();
-      await rm(folder, { recursive: true, force: true });
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 });

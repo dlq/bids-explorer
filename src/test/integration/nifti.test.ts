@@ -51,7 +51,10 @@ suite('Progressive NIfTI viewer', () => {
         const treeIcon = provider.getTreeItem(entry).iconPath;
         assert.ok(treeIcon && typeof treeIcon === 'object' && 'light' in treeIcon);
         assert.match(treeIcon.light.path, /imaging-light\.svg$/);
-        assert.deepEqual(panel.iconPath, treeIcon);
+        const panelIcon = panel.iconPath;
+        assert.ok(panelIcon && 'light' in panelIcon);
+        assert.equal(panelIcon.light.toString(), treeIcon.light.toString());
+        assert.equal(panelIcon.dark.toString(), treeIcon.dark.toString());
         let report: {
           status?: string;
           previewFrames?: number;
