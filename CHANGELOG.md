@@ -6,6 +6,8 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ### Fixed
 
+- Use recorded timing for the voxel signal plot even when JSON metadata loads before the image viewer is ready.
+
 - Stop participant table previews before reading if the file path changes to a symbolic link during opening.
 
 - Reject a tar archive path replaced by a symbolic link during opening, before reading archive data on Windows.

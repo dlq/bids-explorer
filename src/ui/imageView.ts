@@ -12,6 +12,8 @@ interface ImageSession {
   entry: DirectoryEntry;
   token: string;
   state?: ImageState;
+  imageReady?: boolean;
+  pendingTiming?: { starts: unknown; step: unknown; units: unknown };
   metadata: {
     label: string;
     value: string;
@@ -153,6 +155,11 @@ export class ImageView implements vscode.WebviewViewProvider, vscode.Disposable 
     };
     this.sessions.set(panel, session);
     panel.webview.onDidReceiveMessage((message: ImageState & { type?: string }) => {
+      if (message.type === 'imageReady') {
+        session.imageReady = true;
+        this.sendTiming(session);
+        return;
+      }
       if (message.type === 'showImageControls') {
         this.select(panel);
         void vscode.commands.executeCommand('bidsExplorer.imageControls.focus');
@@ -188,6 +195,7 @@ export class ImageView implements vscode.WebviewViewProvider, vscode.Disposable 
         session.controller = new AbortController();
         session.entry = entry;
         session.token = randomBytes(16).toString('hex');
+        session.pendingTiming = undefined;
         session.metadata = [];
         session.sources = [];
         session.metadataStatus = 'Metadata loads when the Imaging view is shown.';
@@ -246,6 +254,16 @@ export class ImageView implements vscode.WebviewViewProvider, vscode.Disposable 
       },
     });
   }
+  // Metadata may finish before the image webview has installed its control listener.
+  private sendTiming(session: ImageSession): void {
+    if (!session.imageReady || !session.pendingTiming) return;
+    const value = session.pendingTiming;
+    session.pendingTiming = undefined;
+    void session.panel.webview.postMessage({
+      type: 'imageControl',
+      control: { action: 'signalTiming', value },
+    });
+  }
   private async loadMetadata(session: ImageSession): Promise<void> {
     const controller = session.controller;
     try {
@@ -264,15 +282,12 @@ export class ImageView implements vscode.WebviewViewProvider, vscode.Disposable 
             : undefined;
         return field ? (JSON.parse(field.valueText) as unknown) : undefined;
       };
-      const timing = {
+      session.pendingTiming = {
         starts: value('VolumeTiming') ?? value('FrameTimesStart'),
         step: value('RepetitionTime'),
         units: value('Units'),
       };
-      await session.panel.webview.postMessage({
-        type: 'imageControl',
-        control: { action: 'signalTiming', value: timing },
-      });
+      this.sendTiming(session);
       const labels = new Map([
         ['RepetitionTime', 'TR (s)'],
         ['EchoTime', 'TE (s)'],

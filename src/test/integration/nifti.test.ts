@@ -364,26 +364,19 @@ suite('Progressive NIfTI viewer', () => {
           assert.deepEqual(report.camera, [225, 35]);
           assert.deepEqual([report.display.minimum, report.display.maximum], originalWindow);
           assert.deepEqual([...report.renderedPanels].sort(), [0, 1, 2, 4]);
-          await panel.webview.postMessage({
-            type: 'imageControl',
-            control: { action: 'layout', value: 'multiplanar' },
-          });
-          while (String(report.display.layout) !== 'multiplanar') {
-            assert.ok(Date.now() < controlsDeadline);
-            await panel.webview.postMessage('inspect');
-            await new Promise((resolve) => setTimeout(resolve, 30));
-          }
+          await setControl(
+            { action: 'layout', value: 'multiplanar' },
+            () =>
+              report.display?.layout === 'multiplanar' &&
+              !!report.edgePadding &&
+              !!report.blackPadding,
+          );
           assert.deepEqual(
             [...report.renderedPanels].sort(),
             [0, 1, 2],
             'Three planes must exclude 3D',
           );
-          while (!report.edgePadding) {
-            assert.ok(Date.now() < controlsDeadline);
-            await panel.webview.postMessage('inspect');
-            await new Promise((resolve) => setTimeout(resolve, 30));
-          }
-          for (const padding of Object.values(report.edgePadding))
+          for (const padding of Object.values(report.edgePadding!))
             assert.ok(
               Math.abs(padding - 8) < 1,
               `Visible edge gap should be 8 CSS pixels, got ${padding}`,
