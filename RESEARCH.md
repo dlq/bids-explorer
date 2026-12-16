@@ -14,6 +14,10 @@ Historical sections retain the options, future-tense notes and test scope record
 
 Version 1.6.0 adds recorded field-map navigation and VFA/IRT1/MTR collection grouping. The [release record](docs/MILESTONE_1.6.0.md) captures packaged local/Remote SSH and usability acceptance; the dated design observations below retain their original scope.
 
+## BrainBrowser viewer comparison — December 16, 2026
+
+The [viewer comparison and implementation plan](docs/BRAINBROWSER_PARITY.md) records a voxel-index mismatch on reflected and permuted images and a successful first-frame buffer experiment using the existing stream reader. Prioritize coordinate consistency before sharing more viewer state. Keep NiiVue as the default while evaluating BrainBrowser lifecycle, loading and 3D volume rendering.
+
 ## Embeddable web explorer and BrainBrowser — November 26, 2026
 
 The requested side investigation is a browser-hosted, embeddable BIDS explorer that uses BrainBrowser as fully as practical and tests whether it can reproduce the current NiiVue workflows. It may motivate modernization or upgrades to BrainBrowser itself. This is an investigation brief, not a working prototype, a viewer migration decision or a scheduled extension release. [Roadmap scope](PLANS.md#parallel-research-track-embeddable-web-explorer-and-brainbrowser)
