@@ -29,19 +29,29 @@ suite('Shared viewer fixture', () => {
       );
       assert.ok(panel);
       let state: Partial<ImageState> = {};
+      let onState: (() => void) | undefined;
       const listener = panel.webview.onDidReceiveMessage(
         (message: Partial<ImageState> & { type?: string }) => {
           if (message.type !== 'imageState') return;
           state = { ...state, ...message, signal: message.signal ?? state.signal };
+          onState?.();
         },
       );
       async function waitFor(expected: () => boolean, label: string, timeout = 7000) {
-        const end = Date.now() + timeout;
-        while (!expected()) {
-          assert.ok(Date.now() < end, label + ': ' + JSON.stringify(state));
-          await panel.webview.postMessage('inspect');
-          await new Promise((done) => setTimeout(done, 25));
-        }
+        if (expected()) return;
+        // State changes are pushed by the viewer. Avoid queuing repeated layout inspections.
+        await new Promise<void>((resolve, reject) => {
+          const timer = setTimeout(() => {
+            onState = undefined;
+            reject(new Error(label + ': ' + JSON.stringify(state)));
+          }, timeout);
+          onState = () => {
+            if (!expected()) return;
+            clearTimeout(timer);
+            onState = undefined;
+            resolve();
+          };
+        });
       }
       const command = (action: string, value?: unknown) =>
         panel.webview.postMessage({ type: 'imageControl', control: { action, value } });
