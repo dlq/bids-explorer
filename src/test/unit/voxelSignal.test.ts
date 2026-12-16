@@ -2,6 +2,31 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readVoxelSignal, resolveSignalTiming, signalTime } from '../../webview/voxelSignal';
 
+void test('a short voxel trace completes before the next timer and honors same-turn cancellation', async () => {
+  let cancelled = false;
+  let reads = 0;
+  const sample = () =>
+    readVoxelSignal(
+      [9, 17, 8],
+      8,
+      8,
+      (frame) => {
+        reads++;
+        return 87 + 4 * frame;
+      },
+      {},
+      () => cancelled,
+    );
+  const obsolete = sample();
+  cancelled = true;
+  assert.equal(await obsolete, undefined);
+  assert.equal(reads, 0);
+  cancelled = false;
+  const nextTurn = new Promise<undefined>((resolve) => setTimeout(() => resolve(undefined), 0));
+  const trace = await Promise.race([sample(), nextTurn]);
+  assert.deepEqual(trace?.values, [87, 91, 95, 99, 103, 107, 111, 115]);
+});
+
 void test('signal preserves voxel values, irregular frame times and missing samples', async () => {
   const signal = await readVoxelSignal(
     [1, 2, 3],

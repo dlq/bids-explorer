@@ -43,7 +43,9 @@ export async function readVoxelSignal(
   };
   for (let i = 0; i < count; i++) {
     if (i % 256 === 0) {
-      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      // Coalesce same-turn moves without waiting for a webview timer on a single batch.
+      if (count <= 256) await Promise.resolve();
+      else await new Promise<void>((resolve) => setTimeout(resolve, 0));
       if (cancelled()) return;
     }
     const frame = count === 1 ? 0 : Math.round((i * (available - 1)) / (count - 1));

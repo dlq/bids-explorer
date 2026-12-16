@@ -11,9 +11,44 @@ import { LocalDirectorySource } from '../../sources/localDirectory';
 import { DatasetTreeProvider } from '../../ui/datasetTreeProvider';
 import { niftiFixture } from '../niftiFixture';
 
+async function captureLightbox(webview: vscode.Webview, name: string): Promise<Buffer> {
+  const request = 'test-lightbox';
+  let listener: vscode.Disposable | undefined;
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await new Promise<Buffer>((resolve, reject) => {
+      listener = webview.onDidReceiveMessage(
+        (message: { type?: string; request?: string; bytes?: ArrayBuffer }) => {
+          if (message.type !== 'screenshotCaptured' || message.request !== request) return;
+          if (message.bytes instanceof ArrayBuffer) resolve(Buffer.from(message.bytes));
+          else reject(new Error(`Lightbox capture returned no PNG bytes for ${name}`));
+        },
+      );
+      // Chromium may defer canvas PNG encoding until an idle period.
+      timer = setTimeout(
+        () => reject(new Error(`No Lightbox capture reply for ${name} in 20s`)),
+        20000,
+      );
+      void webview
+        .postMessage({
+          type: 'captureScreenshot',
+          request,
+          imageName: 'Synthetic screenshot',
+        })
+        .then((delivered) => {
+          if (!delivered)
+            reject(new Error(`Could not deliver Lightbox capture request for ${name}`));
+        }, reject);
+    });
+  } finally {
+    clearTimeout(timer);
+    listener?.dispose();
+  }
+}
+
 suite('Progressive NIfTI viewer', () => {
   test('renders the first and full volume of loose NIfTI and gzip images', async function () {
-    this.timeout(60000);
+    this.timeout(100000);
     await vscode.extensions.getExtension(extensionId)!.activate();
     const folder = await mkdtemp(join(tmpdir(), 'bids-nifti-host-'));
     const provider = new DatasetTreeProvider(new DatasetBrowser(new LocalDirectorySource()));
@@ -234,38 +269,11 @@ suite('Progressive NIfTI viewer', () => {
           );
           assert.equal(report.lightbox?.count, 1);
           assert.deepEqual(report.renderedPanels, [2]);
-          let png: Buffer | undefined;
-          const capture = panel.webview.onDidReceiveMessage(
-            (message: { type?: string; request?: string; bytes?: ArrayBuffer }) => {
-              if (
-                message.type === 'screenshotCaptured' &&
-                message.request === 'test-lightbox' &&
-                message.bytes instanceof ArrayBuffer
-              )
-                png = Buffer.from(message.bytes);
-            },
-          );
-          try {
-            await panel.webview.postMessage({
-              type: 'captureScreenshot',
-              request: 'test-lightbox',
-              imageName: 'Synthetic screenshot',
-            });
-            const deadline = Date.now() + 5000;
-            while (!png) {
-              assert.ok(
-                Date.now() < deadline,
-                'Expected a PNG capture from the displayed Lightbox',
-              );
-              await new Promise((resolve) => setTimeout(resolve, 30));
-            }
-            assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
-            assert.equal(png.toString('ascii', 12, 16), 'IHDR');
-            assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(16) <= 2048);
-            assert.ok(png.readUInt32BE(20) > 56 && png.readUInt32BE(20) <= 2104);
-          } finally {
-            capture.dispose();
-          }
+          const png = await captureLightbox(panel.webview, panel.title);
+          assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+          assert.equal(png.toString('ascii', 12, 16), 'IHDR');
+          assert.ok(png.readUInt32BE(16) > 0 && png.readUInt32BE(16) <= 2048);
+          assert.ok(png.readUInt32BE(20) > 56 && png.readUInt32BE(20) <= 2104);
           await setControl(
             { action: 'layout', value: 'quad' },
             () => report.renderedPanels?.length === 4,
