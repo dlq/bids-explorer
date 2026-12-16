@@ -2,9 +2,24 @@
 
 This standalone research build uses the extension’s BIDS entry recognition, metadata parser and inheritance resolver. The demo generates a two-participant dataset with 3D anatomy and an eight-volume resting-state scan. Open the functional scan to see the root-level repetition time and a scan-specific echo time that overrides the root value.
 
-## Run the demo
+## Run the local demo with NiiVue
 
-From the repository root, use the Node version specified in `.nvmrc` and install dependencies with `npm ci`. NiiVue comes from the lockfile. To enable BrainBrowser, use an upstream checkout at the pinned commit or download the two required files as shown here.
+Build the demo from source, serve it locally and open it in a browser with WebGL2. There is no public hosted demo. From the repository root, use the Node version pinned in [`.nvmrc`](../.nvmrc) (`nvm use` if you use nvm). The default NiiVue viewer comes from the lockfile. You can run it without BrainBrowser.
+
+```sh
+npm ci
+unset BRAINBROWSER_SOURCE
+npm run build:prototype
+python3 -m http.server 4317 --bind 127.0.0.1 --directory dist/bids-explorer-web
+```
+
+Leave the server terminal running and open [the local demo](http://127.0.0.1:4317/prototype/web/). In the synthetic study, expand participant **01**, session **01 · Baseline visit**, then **Functional**. Expand the **rest** BOLD acquisition and open **Image**. With **NiiVue** selected, the viewer displays the scan and lets you step through eight volumes. The metadata shows the inherited repetition time and the scan-specific echo time. When you are done, press **Ctrl+C** in the server terminal.
+
+The web prototype differs from the VS Code extension: the demo uses synthetic data, and the web image viewer reads bounded images in full. The prototype does not provide the extension’s archive, SSH, or progressive-viewing workflows.
+
+### Optional: enable BrainBrowser
+
+If the demo server is still running, press **Ctrl+C** to stop it. Use an upstream checkout at the pinned commit or run the commands below to download the two required files, rebuild the demo and restart the server.
 
 ```sh
 brain_dir="$(mktemp -d)"
@@ -17,7 +32,7 @@ BRAINBROWSER_SOURCE="$brain_dir" npm run build:prototype
 python3 -m http.server 4317 --bind 127.0.0.1 --directory dist/bids-explorer-web
 ```
 
-Open [the local demo](http://127.0.0.1:4317/prototype/web/). The build checks the SHA-256 of BrainBrowser’s upstream volume bundle. Without `BRAINBROWSER_SOURCE`, NiiVue remains available and choosing BrainBrowser shows an asset setup message. The build stages vendor notices and the BrainBrowser license. Review the upstream AGPL terms and deployment obligations before redistributing the prototype with BrainBrowser. [Pinned BrainBrowser source and license](https://github.com/aces/brainbrowser/tree/671e08bf3581ed72bcf68114ee867dde4fe713c4)
+Reopen [the local demo](http://127.0.0.1:4317/prototype/web/) and choose **BrainBrowser** from the viewer menu. The build checks the SHA-256 of BrainBrowser’s upstream volume bundle. Without `BRAINBROWSER_SOURCE`, NiiVue remains available and choosing BrainBrowser shows an asset setup message. The build stages vendor notices and the BrainBrowser license. Review the upstream AGPL terms and deployment obligations before redistributing the prototype with BrainBrowser. [Pinned BrainBrowser source and license](https://github.com/aces/brainbrowser/tree/671e08bf3581ed72bcf68114ee867dde4fe713c4)
 
 Run `npm run test:prototype` to check metadata precedence, provenance, provider bounds and cancellation. To keep BrainBrowser in the output, pass the same `BRAINBROWSER_SOURCE` when running the test command.
 
