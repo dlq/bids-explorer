@@ -202,6 +202,51 @@ suite('Native Imaging view', () => {
         panels[1].dispose();
         await wait(() => !!report.text?.includes('Open an image from BIDS'));
         assert.equal(report.controlsEnabled, false);
+
+        // Force metadata to finish before the image client announces readiness.
+        const late = vscode.window.createWebviewPanel(
+          'timingProbe',
+          'Timing probe',
+          vscode.ViewColumn.Active,
+          {
+            enableScripts: true,
+            localResourceRoots: [],
+          },
+        );
+        panels.push(late);
+        let listening = false;
+        let timing: { ready: boolean; step: number } | undefined;
+        const timingListener = late.webview.onDidReceiveMessage(
+          (message: { type: string; ready: boolean; step: number }) => {
+            if (message.type === 'listening') listening = true;
+            if (message.type === 'timing') timing = message;
+          },
+        );
+        try {
+          late.webview.html = `<!doctype html><script>
+            const api = acquireVsCodeApi();
+            let ready = false;
+            window.addEventListener('message', ({data, origin}) => {
+              if (origin !== window.location.origin) return;
+              if (data === 'start') {
+                ready = true;
+                api.postMessage({type: 'imageReady'});
+              }
+              if (data?.control?.action === 'signalTiming')
+                api.postMessage({type: 'timing', ready, step: data.control.value.step});
+            });
+            api.postMessage({type: 'listening'});
+          </script>`;
+          await wait(() => listening);
+          imageView.attach(late, first.entry, false);
+          await wait(() => !!report.text?.includes('TR (s)'));
+          await late.webview.postMessage('start');
+          await wait(() => !!timing);
+          assert.equal(timing?.ready, true, 'Timing must wait for the image listener');
+          assert.equal(timing?.step, 2, 'A late viewer must receive the recorded repetition time');
+        } finally {
+          timingListener.dispose();
+        }
       } finally {
         listener.dispose();
       }

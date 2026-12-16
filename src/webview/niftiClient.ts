@@ -519,6 +519,8 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   )
     applyControl(event.data.control as ImageControl);
 });
+api.postMessage({ type: 'imageReady' });
+
 function information(image: NVImage, frames: number) {
   const header = image.hdr;
   if (!header) return;

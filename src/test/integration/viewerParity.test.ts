@@ -13,7 +13,7 @@ import { assertHostMessages } from './assertHostMessages';
 
 suite('Shared viewer fixture', () => {
   test('extension matches web coordinates, voxel values, trace and frame commands', async function () {
-    this.timeout(30000);
+    this.timeout(60000);
     await vscode.extensions.getExtension(extensionId)!.activate();
     const folder = await mkdtemp(join(tmpdir(), 'bids-shared-viewer-'));
     const provider = new DatasetTreeProvider(new DatasetBrowser(new LocalDirectorySource()));
@@ -29,11 +29,14 @@ suite('Shared viewer fixture', () => {
       );
       assert.ok(panel);
       let state: Partial<ImageState> = {};
-      const listener = panel.webview.onDidReceiveMessage((message: Partial<ImageState>) => {
-        state = { ...state, ...message, signal: message.signal ?? state.signal };
-      });
-      async function waitFor(expected: () => boolean, label: string) {
-        const end = Date.now() + 7000;
+      const listener = panel.webview.onDidReceiveMessage(
+        (message: Partial<ImageState> & { type?: string }) => {
+          if (message.type !== 'imageState') return;
+          state = { ...state, ...message, signal: message.signal ?? state.signal };
+        },
+      );
+      async function waitFor(expected: () => boolean, label: string, timeout = 7000) {
+        const end = Date.now() + timeout;
         while (!expected()) {
           assert.ok(Date.now() < end, label + ': ' + JSON.stringify(state));
           await panel.webview.postMessage('inspect');
@@ -44,7 +47,13 @@ suite('Shared viewer fixture', () => {
         panel.webview.postMessage({ type: 'imageControl', control: { action, value } });
       try {
         await assertHostMessages(panel.webview, 'inspect');
-        await waitFor(() => state.loadedFrames === 8, 'full dataset');
+        // Allow the same cold WebGL startup budget as the progressive viewer test.
+        await waitFor(
+          () => state.loadedFrames === 8 || !!state.status?.startsWith('Unable'),
+          'full dataset',
+          20000,
+        );
+        assert.equal(state.loadedFrames, 8, state.status);
         await command('position', { space: 'voxel', coordinates: [9, 17, 8] });
         await waitFor(
           () => state.voxelValue === '87' && state.signal?.values.length === 8,
