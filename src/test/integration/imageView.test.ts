@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { assertHostMessages } from './assertHostMessages';
 import { extensionId } from '../extensionId';
 import assert from 'node:assert/strict';
@@ -63,6 +64,7 @@ suite('Native Imaging view', () => {
         '</body>',
         `<script nonce="${nonce}">const testApi=acquireVsCodeApi();window.acquireVsCodeApi=()=>testApi;let imageToken='';window.addEventListener('message',event=>{if(event.data?.type==='image')imageToken=event.data.image?.target??'';if(event.data?.type==='testToken')testApi.postMessage({type:'testToken',token:imageToken});if(event.data?.type==='testReplay')testApi.postMessage({type:'control',target:event.data.token,control:{action:'colormap',value:'hot'}});if(event.data?.type==='testAction'){const el=document.getElementById(event.data.id);if(event.data.value!==undefined){el.value=event.data.value;el.dispatchEvent(new Event('change'));el.dispatchEvent(new Event('input'));}else el.click();}});</script></body>`,
       );
+      const probe = randomBytes(12).toString('hex');
       let report: {
         text?: string;
         controlsEnabled?: boolean;
@@ -84,8 +86,8 @@ suite('Native Imaging view', () => {
       } = {};
       let imageToken = '';
       const listener = view.webview.onDidReceiveMessage(
-        (message: { type: string; token?: string } & typeof report) => {
-          if (message.type === 'rendered') report = message;
+        (message: { type: string; probe?: string; token?: string } & typeof report) => {
+          if (message.type === 'rendered' && message.probe === probe) report = message;
           if (message.type === 'testToken') imageToken = message.token ?? '';
         },
       );
@@ -98,7 +100,7 @@ suite('Native Imaging view', () => {
         }
       };
       try {
-        await assertHostMessages(view.webview);
+        await assertHostMessages(view.webview, { type: 'inspect' }, probe);
         await wait(() => !!report.controlsEnabled && !!report.text?.includes('TR (s)'));
         await view.webview.postMessage({ type: 'testToken' });
         await wait(() => !!imageToken);

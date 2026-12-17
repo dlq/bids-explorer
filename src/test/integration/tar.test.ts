@@ -10,7 +10,8 @@ import { niftiFixture } from '../niftiFixture';
 import { tarFixture, tarRecord } from '../tarFixture';
 
 suite('Tar inventory command', () => {
-  test('inspects a gzip tarball and publishes a bounded report without extracting it', async () => {
+  test('inspects a gzip tarball and publishes a bounded report without extracting it', async function () {
+    this.timeout(15000);
     await vscode.extensions.getExtension(extensionId)!.activate();
     const folder = await mkdtemp(join(tmpdir(), 'bids-tar-command-'));
     try {

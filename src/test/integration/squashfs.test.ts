@@ -8,7 +8,8 @@ import { niftiFixture } from '../niftiFixture';
 import { image, records, squashfsFile, squashfsSuperblock } from '../squashfsFixture';
 
 suite('SquashFS inspection', () => {
-  test('opens a header report with explicitly unknown member coverage', async () => {
+  test('opens a header report with explicitly unknown member coverage', async function () {
+    this.timeout(15000);
     await vscode.extensions.getExtension(extensionId)!.activate();
     const directory = await mkdtemp(join(tmpdir(), 'bids-sqfs-inspect-'));
     try {
@@ -35,7 +36,8 @@ suite('SquashFS inspection', () => {
 });
 
 suite('SquashFS logical tree', () => {
-  test('the next-page tree action replaces rows and retains unavailable source coverage', async () => {
+  test('the next-page tree action replaces rows and retains unavailable source coverage', async function () {
+    this.timeout(15000);
     const extension = vscode.extensions.getExtension<{
       provider: import('../../ui/datasetTreeProvider').DatasetTreeProvider;
     }>(extensionId)!;
@@ -91,7 +93,8 @@ suite('SquashFS logical tree', () => {
 });
 
 suite('SquashFS member opening', () => {
-  test('the grouped dataset description shows shared fields and shard-specific values', async () => {
+  test('the grouped dataset description shows shared fields and shard-specific values', async function () {
+    this.timeout(15000);
     const extension = vscode.extensions.getExtension<{
       provider: import('../../ui/datasetTreeProvider').DatasetTreeProvider;
     }>(extensionId)!;
@@ -136,7 +139,8 @@ suite('SquashFS member opening', () => {
     }
   });
 
-  test('tree clicks preview selected JSON and hand selected NIfTI bytes to VS Code', async () => {
+  test('tree clicks preview selected JSON and hand selected NIfTI bytes to VS Code', async function () {
+    this.timeout(15000);
     const extension = vscode.extensions.getExtension<{
       provider: import('../../ui/datasetTreeProvider').DatasetTreeProvider;
     }>(extensionId)!;

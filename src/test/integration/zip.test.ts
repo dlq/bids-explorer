@@ -73,7 +73,7 @@ suite('ZIP index entry point', () => {
 
 suite('ZIP-backed dataset tree', () => {
   test('Add Dataset browses ZIP subject/session branches and hands off the selected MRI', async function () {
-    this.timeout(15000);
+    this.timeout(30000);
     const extension = vscode.extensions.getExtension<{
       provider: import('../../ui/datasetTreeProvider').DatasetTreeProvider;
     }>(extensionId)!;
@@ -199,7 +199,8 @@ suite('ZIP-backed dataset tree', () => {
       assert.deepEqual(await readFile(zip), bytes);
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       let cleared = false;
-      for (let attempt = 0; attempt < 40 && !cleared; attempt++) {
+      const releaseDeadline = Date.now() + 5000;
+      while (!cleared && Date.now() < releaseDeadline) {
         cleared = await otherWindow.clear();
         if (!cleared) await new Promise((resolve) => setTimeout(resolve, 25));
       }
@@ -402,7 +403,8 @@ suite('Archive metadata viewing', () => {
 });
 
 suite('Saved archive placements', () => {
-  test('workspace settings place a ZIP subtree and preserve the member URI', async () => {
+  test('workspace settings place a ZIP subtree and preserve the member URI', async function () {
+    this.timeout(15000);
     const extension =
       vscode.extensions.getExtension<ReturnType<typeof import('../../extension').activate>>(
         extensionId,

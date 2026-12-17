@@ -6,11 +6,27 @@ import type * as vscode from 'vscode';
 // readiness or satisfy controls, even if the old viewer finishes loading late.
 export function observeProbedImage<T>(webview: vscode.Webview, onState: (state: T) => void) {
   const probe = randomBytes(12).toString('hex');
-  const listener = webview.onDidReceiveMessage((message: T & { type?: string; probe?: string }) => {
-    if (message.type === 'imageState' && message.probe === probe) onState(message);
-  });
+  let requested = 0;
+  let received = 0;
+  const listener = webview.onDidReceiveMessage(
+    (message: T & { type?: string; probe?: string; inspection?: number }) => {
+      if (message.type === 'imageState' && message.probe === probe) {
+        onState(message);
+        if (message.inspection) received = message.inspection;
+      }
+    },
+  );
   return {
     verify: () => assertHostMessages(webview, 'inspect', probe),
+    async inspect() {
+      const inspection = ++requested;
+      assert.ok(await webview.postMessage({ type: probe, inspection }));
+      const deadline = Date.now() + 5000;
+      while (received !== inspection) {
+        assert.ok(Date.now() < deadline, 'Expected a fresh viewer inspection');
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    },
     dispose: () => {
       listener.dispose();
     },
@@ -30,8 +46,9 @@ export async function assertHostMessages(
   const listener = webview.onDidReceiveMessage((message: unknown) => {
     if (!message || typeof message !== 'object' || !('type' in message)) return;
     if (
-      message.type === 'rendered' ||
-      (message.type === 'imageState' && 'probe' in message && message.probe === probe)
+      (message.type === 'rendered' || message.type === 'imageState') &&
+      'probe' in message &&
+      message.probe === probe
     )
       ready = true;
     if (message.type === probe && 'counts' in message) counts = message.counts as number[];
@@ -42,16 +59,27 @@ export async function assertHostMessages(
       `<script nonce="${nonce}">
       const securityApi = acquireVsCodeApi();
       let securityReplies = 0;
+      let inspection;
       window.acquireVsCodeApi = () => ({
         ...securityApi,
         postMessage(message) {
-          if (message?.type === 'rendered' || message?.type === 'imageState') securityReplies++;
-          securityApi.postMessage(message?.type === 'imageState' ? {...message, probe: '${probe}'} : message);
+          if (message?.type === 'rendered' || message?.type === 'imageState') {
+            securityReplies++;
+            message = {...message, probe: '${probe}', inspection};
+          }
+          securityApi.postMessage(message);
         }
       });
       window.addEventListener('message', event => {
         if (event.origin !== window.location.origin) return;
         if (event.data?.type !== '${probe}') return;
+        if (event.data.inspection) {
+          // Only the synchronous reply to this inspection can satisfy the caller.
+          inspection = event.data.inspection;
+          window.dispatchEvent(new MessageEvent('message', {data:'inspect',origin:event.origin,source:window.parent}));
+          inspection = undefined;
+          return;
+        }
         const data = event.data.inspect;
         const senders = [
           ['https://foreign.invalid', window.parent],

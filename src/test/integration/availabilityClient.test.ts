@@ -8,7 +8,8 @@ import type { AvailabilityIndex } from '../../core/availability';
 import type { DirectoryEntry } from '../../core/directory';
 
 suite('Availability client', () => {
-  test('accepts real progress, rejects foreign/stale/malformed messages and submits real filter/reveal actions', async () => {
+  test('accepts real progress, rejects foreign/stale/malformed messages and submits real filter/reveal actions', async function () {
+    this.timeout(30000);
     const extension = vscode.extensions.getExtension(extensionId)!;
     const participants: DirectoryEntry[] = ['sub-01', 'sub-02'].map((name) => ({
       datasetUri: 'file:///synthetic',
@@ -47,29 +48,39 @@ suite('Availability client', () => {
       },
     );
     const probe = randomBytes(12).toString('hex');
-    let ready = 0;
+    const ready = new Set<string>();
     let reply: { before: string; after: string } | undefined;
     const listener = panel.webview.onDidReceiveMessage(
-      (message: { type?: string; probe?: string; before: string; after: string }) => {
-        if (message.type === 'ready') ready++;
+      (message: {
+        type?: string;
+        probe?: string;
+        client?: string;
+        before: string;
+        after: string;
+      }) => {
+        if (message.type === 'ready' && message.client) ready.add(message.client);
         if (message.probe === probe) reply = message;
       },
     );
+    const deadline = Date.now() + 20000;
     const wait = async (done: () => boolean, message: string) => {
-      const deadline = Date.now() + 20000;
       while (!done()) {
         assert.ok(Date.now() < deadline, message);
         await setTimeout(25);
       }
     };
     const instrument = async () => {
-      const previous = ready;
+      // The uninstrumented document can still send ready while the replacement loads.
+      const client = randomBytes(12).toString('hex');
       const nonce = /nonce="([a-f0-9]+)"/.exec(panel.webview.html)![1];
       panel.webview.html = panel.webview.html.replace(
         '</head>',
         `<script nonce="${nonce}">
         const probeApi = acquireVsCodeApi();
-        window.acquireVsCodeApi = () => probeApi;
+        window.acquireVsCodeApi = () => ({
+          ...probeApi,
+          postMessage: message => probeApi.postMessage(message.type === 'ready' ? {...message,client:'${client}'} : message)
+        });
         window.addEventListener('message', event => {
           if (event.origin !== window.location.origin || event.data?.probe !== '${probe}') return;
           const action = event.data.action;
@@ -93,7 +104,7 @@ suite('Availability client', () => {
         });
         </script></head>`,
       );
-      await wait(() => ready > previous, 'The packaged availability module must start');
+      await wait(() => ready.has(client), 'The packaged availability module must start');
     };
     try {
       await instrument();

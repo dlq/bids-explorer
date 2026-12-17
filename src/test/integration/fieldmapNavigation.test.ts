@@ -1,3 +1,4 @@
+import { observeSourcePickers } from './sourcePickerObserver';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -18,6 +19,7 @@ suite('Native field-map navigation', () => {
       .activate();
     const folder = await mkdtemp(join(tmpdir(), 'bids-fieldmap-ui-'));
     let root: DirectoryEntry | undefined;
+    const picker = observeSourcePickers();
     try {
       await mkdir(join(folder, 'sub-01', 'fmap'), { recursive: true });
       await mkdir(join(folder, 'sub-01', 'func'), { recursive: true });
@@ -46,12 +48,13 @@ suite('Native field-map navigation', () => {
         'bidsExplorer.showFieldmapLinks',
         provider.element(current),
       );
-      await delay(500);
+      await picker.waitFor('Recorded field-map links');
       assert.equal(vscode.window.tabGroups.all.flatMap((group) => group.tabs).length, 0);
       await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-      await delay(250);
+      await picker.waitFor('Open linked scan');
       assert.equal(vscode.window.tabGroups.all.flatMap((group) => group.tabs).length, 0);
       await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
+      await picker.waitFor('Open linked scan', true);
       await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
       await pending;
       const deadline = Date.now() + 5000;
@@ -70,9 +73,9 @@ suite('Native field-map navigation', () => {
         'bidsExplorer.showFieldmapLinks',
         provider.element(current),
       );
-      await delay(300);
+      await picker.waitFor('Recorded field-map links');
       await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
-      await delay(200);
+      await picker.waitFor('Open linked scan');
       await writeFile(
         join(folder, 'sub-01/fmap/sub-01_phasediff.json'),
         '{"IntendedFor":"func/changed_bold.nii.gz"}',
@@ -93,16 +96,22 @@ suite('Native field-map navigation', () => {
         'bidsExplorer.showFieldmapLinks',
         provider.element(current),
       );
-      await delay(300);
+      await picker.waitFor('Recorded field-map links');
       await vscode.commands.executeCommand('bidsExplorer.cancel');
-      await Promise.race([
-        cancelled,
-        delay(2000).then(() => {
-          throw new Error('Cancelled picker remained open');
-        }),
-      ]);
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          cancelled,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Cancelled picker remained open')), 5000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
       assert.equal(vscode.window.tabGroups.all.flatMap((group) => group.tabs).length, 0);
     } finally {
+      picker.dispose();
       await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       if (root)

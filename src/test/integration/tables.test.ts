@@ -1,3 +1,4 @@
+import { observeSourcePickers } from './sourcePickerObserver';
 import { pathToFileURL } from 'node:url';
 import { assertHostMessages } from './assertHostMessages';
 import { extensionId } from '../extensionId';
@@ -135,22 +136,21 @@ suite('Scan row navigation', () => {
         String(report.scanStatus).includes('Invalid scan reference “../outside.fif”'),
       );
 
-      const request = new Promise<void>((resolve) => {
-        const listener = panel!.webview.onDidReceiveMessage(
-          (message: { type?: string; line?: number }) => {
-            if (message.type === 'openScan' && message.line === 3) {
-              listener.dispose();
-              resolve();
-            }
-          },
+      const picker = observeSourcePickers();
+      try {
+        await click(3);
+        await picker.waitFor('Choose scan source');
+        assert.ok(
+          !Boolean(vscode.window.activeTextEditor),
+          'A duplicate waits for source selection',
         );
-      });
-      await click(3);
-      await request;
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      assert.ok(!Boolean(vscode.window.activeTextEditor), 'A duplicate waits for source selection');
-      await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
-      await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+        await vscode.commands.executeCommand('workbench.action.quickOpenSelectNext');
+        await picker.waitFor('Choose scan source', true);
+        await vscode.commands.executeCommand('workbench.action.acceptSelectedQuickOpenItem');
+      } finally {
+        picker.dispose();
+        await vscode.commands.executeCommand('workbench.action.closeQuickOpen');
+      }
       const deadline = Date.now() + 5000;
       while (vscode.window.activeTextEditor?.document.uri.scheme !== 'bids-zip') {
         assert.ok(Date.now() < deadline, 'Expected the selected ZIP member to open');
