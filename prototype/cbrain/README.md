@@ -1,5 +1,7 @@
 # BrainPortal Explore
 
+This guide reproduces the prototype from [#47](https://github.com/dlq/bids-explorer/issues/47), now closed. Follow ongoing BrainBrowser research in [dlq/brainbrowser](https://github.com/dlq/brainbrowser).
+
 Explore adds a read-only viewer to the **BidsDataset** Userfile page in CBRAIN. The overlay uses the public BidsDataset model from the [CBRAIN neuro plugin](https://github.com/aces/cbrain-plugins-neuro) and Rails’ Zeitwerk model loader. It was developed against the local Rails 8 BrainPortal build.
 
 ## Install on a local portal

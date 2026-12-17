@@ -50,7 +50,7 @@ For a complete first-use walkthrough, see the [Marketplace getting-started guide
 
 ## Experimental browser component
 
-This repository also includes an embeddable web explorer. It is an experimental source build with different limits from the extension. Follow [Start here](https://github.com/dlq/bids-explorer/issues/54) to try its synthetic study without VS Code; see the [web guide](prototype/README.md) for embedding and optional BrainBrowser setup.
+Try the [standalone demo](prototype/README.md) with a synthetic study in your browser and [share feedback](https://github.com/dlq/bids-explorer/issues/54). This experimental build has different limits from the extension. Follow ongoing BrainBrowser research in the [dlq/brainbrowser](https://github.com/dlq/brainbrowser) fork. The extension continues to use NiiVue by default.
 
 ## Help and feedback
 

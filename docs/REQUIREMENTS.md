@@ -50,7 +50,7 @@ Preserve the extension's per-file coverage gate. New portable code needs meaning
 
 **Current automation:** root `npm run check` includes formatting, type-aware linting (including prototype TypeScript), strict type checking, static module-boundary checks and extension unit coverage. The boundary manifest also drives browser staging; tests traverse shared/browser dependencies and reject Node/VS Code or undeclared host imports. It does **not** run the prototype provider tests or browser/portal smoke tests. `npm run security` currently scans `src` and its rule fixtures; it does **not** establish security coverage of `prototype/web` or the Ruby overlay. Hosted CI runs unit tests, VSIX package checks and the Node-based prototype provider and parity suite on Linux, Windows and macOS. Linux and macOS enforce per-file coverage. The required check includes VS Code 1.96.0 and stable on all three platforms. Browser interactions and portal smoke tests require separate verification.
 
-When introducing shared behavior, record both consumers' evidence in the PR. Keep new gates focused: portable tests without optional renderer assets, target-specific renderer jobs and opt-in portal/real SSH jobs. Extending static analysis to prototype and Ruby code is follow-up work for the web track, not an existing guarantee.
+When introducing shared behavior, record both consumers' evidence in the PR. Keep new gates focused: portable tests without optional renderer assets, target-specific renderer jobs and opt-in portal/real SSH jobs. Extending static analysis to prototype and Ruby code remains an open question for any future web release.
 
 ## Runtime and deployment
 
@@ -82,9 +82,9 @@ Static web and portal overlay artifacts have their own asset, provider and insta
 
 The extension's first-party code is MIT. Optional BrainBrowser assets retain their upstream AGPL terms; a directory/iframe boundary is not a licensing conclusion. Review each artifact's dependency notices and distribution obligations before publishing. No renderer change or web packaging decision should silently change the extension's license or dependencies.
 
-## Work still to schedule
+## Shared-code checks and conditions for a future web release
 
-The web chat/issue #47 owns embedding, hosting, CBRAIN and BrainBrowser implementation. Extension work owns VS Code behavior and releases; shared changes require cross-target review. The shared component work is integrated into main. The [pre-1.6.0 extension review](SHARED_CODE_REVIEW_1.6.0.md) records the baseline and checks. The remaining requirements work is:
+We closed [#47](https://github.com/dlq/bids-explorer/issues/47). BrainBrowser research continues in [dlq/brainbrowser](https://github.com/dlq/brainbrowser). The [shared-code review](SHARED_CODE_REVIEW_1.6.0.md) records the baseline for both consumers. Keep the import and package checks in place. Items 2–4 describe what a future web release would require if work resumes here.
 
 1. Preserve and extend the implemented browser import boundary (`prototype/tsconfig.json` has `types: []`) as shared modules change. The current import closure compiles without Node ambient types; Node-specific helpers remain behind host adapters. The explicit shared-module manifest and dependency tests in `npm run check` enforce static imports across layers; VSIX exclusion tests also protect the artifact boundary. A separate DOM-free compiler target remains future work.
 2. Add explicit prototype/provider and renderer CI jobs and security coverage for web/portal code before treating those targets as release-ready.

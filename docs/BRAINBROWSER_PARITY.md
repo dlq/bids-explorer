@@ -1,8 +1,8 @@
 # What BrainBrowser needs to serve as the default viewer
 
-December 16, 2026 · [Research issue #47](https://github.com/dlq/bids-explorer/issues/47) · [Earlier source comparison and browser evidence](evidence/brainbrowser/REPORT.md)
+December 16, 2026 · [Closed research issue #47](https://github.com/dlq/bids-explorer/issues/47) · [Earlier source comparison and browser evidence](evidence/brainbrowser/REPORT.md)
 
-Keep NiiVue as the default while we test BrainBrowser as an optional renderer. The first problem to solve is consistent voxel selection. The largest missing feature is 3D voxel rendering with a crosshair cutaway. A first-frame preview is already feasible with the existing BrainBrowser loader.
+Follow ongoing work in [dlq/brainbrowser](https://github.com/dlq/brainbrowser). This comparison records the earlier prototype and proposed experiments. NiiVue remains the default in BIDS Explorer. The first problem to solve is consistent voxel selection. The largest missing feature is 3D voxel rendering with a crosshair cutaway. A first-frame preview is already feasible with the existing BrainBrowser loader.
 
 The target is the [Imaging workflow shipped by BIDS Explorer](EXPLORER_REFERENCE.md#native-imaging-view). Matching every NiiVue library feature would expand the project beyond that goal. The web prototype is a smaller target than the VS Code viewer.
 

@@ -55,7 +55,7 @@ Correctness, data handling and usability defects take priority over optional cap
 
 ## Extension and shared-code delivery
 
-The extension and web component follow independent release tracks. The [development and operational requirements](docs/REQUIREMENTS.md) define their shared contracts and distinct runtimes, tests, limits and artifacts. Browser hosting, the CBRAIN pilot and BrainBrowser modernization belong to the web track below; they do not gate extension feature releases. The extension retains native VS Code navigation, its packaged NiiVue renderer and its existing progressive local/archive/Remote SSH workflows.
+The [development and operational requirements](docs/REQUIREMENTS.md) describe how the extension and the existing web prototype share code and which checks apply to each. The extension retains native VS Code navigation, its packaged NiiVue renderer and its existing progressive local/archive/Remote SSH workflows.
 
 ### Shared-code checkpoint before 1.6.0
 
@@ -68,7 +68,7 @@ Version 1.6.0 ships two shared-model features with native extension navigation:
 
 The [1.6.0 release record](docs/MILESTONE_1.6.0.md) records the installed-package minimum/current VS Code, usability and authorized SSH checks. Shared contract changes need both consumers' evidence; keep host IO, VS Code and portal responsibilities in their adapters. Independent web deployment and a separately published shared package are not extension release prerequisites.
 
-### How the release themes benefit both targets
+### Shared models and host-specific responsibilities
 
 | Theme                                               | Shared behavior                                                                                   | Target-specific work                                                                                |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
@@ -77,17 +77,17 @@ The [1.6.0 release record](docs/MILESTONE_1.6.0.md) records the installed-packag
 | Parameter comparison and study review (1.8.0–1.9.0) | Grouping/tolerance rules, recorded values/units, expectations and evidence-backed findings.       | Native panels versus web presentation, data access and bounded background execution.                |
 | Explicit validation (provisional 1.10.0)            | Finding identity, provenance and navigation contracts where useful.                               | Validator execution location, authorized inputs, archive/provider support and host resource limits. |
 
-A shared model does not require identical UI, cache policy, loading limit or feature availability. Web streaming can reuse proven extension pieces after its own provider checks; browser complete-buffer limits do not replace extension progressive viewing. BrainBrowser renderer experiments do not imply an extension renderer switch. Independent releases may expose the same shared capability at different times.
+The versions above apply to the extension. The browser examples illustrate where host responsibilities differ. They carry no delivery dates.
 
 ### Modularization delivery
 
 The [modularization plan](docs/MODULARIZATION.md) defines the proposed module responsibilities, source/result contracts, directory direction, verification and issue briefs. Share BIDS meaning and useful viewer behavior; retain native/browser presentation, data access, authorization and persistence in their adapters. Reducing duplicate behavior matters more than maximizing a shared-code percentage.
 
 - **Build on 1.6.0 without a structural rewrite.** Retain independent artifact/release checks. Broad file moves or a separately published package are not prerequisites.
-- **Next common/component work:** scope component field-map navigation using the existing resolver; explicit import/export and hosted common/provider test gates; and the smallest source identity/capability/coverage/revision contracts needed by both consumers. Coordinate these through main before relocating proven shared modules.
-- **1.7.0–1.9.0:** build search/export, comparison and study-review semantics once, with host-specific indexes and interfaces. Investigate shared progressive decoding in parallel, with browser memory/persistence evidence before changing its loading contract. EEG/surface/preview sharing and an independent package remain conditional on demonstrated consumers.
+- **Shared code.** Preserve source identity, coverage and revision checks across the extension and prototype. Verify changes against both consumers before moving shared modules.
+- **1.7.0–1.9.0.** Keep search, export, comparison and study-review rules independent of host-specific indexes and interfaces.
 
-These are architectural priorities, not added extension release blockers or a schedule for component publication. Create scoped issues from the [issue briefs](docs/MODULARIZATION.md#issue-preparation-and-ownership) before implementation; acceptance and progress belong in those issues. Keep the separate web/portal roadmap and ownership below.
+Use the [issue briefs](docs/MODULARIZATION.md#issue-preparation-and-ownership) to scope changes before implementation.
 
 ### Contributor approachability
 
@@ -104,59 +104,13 @@ Find [open starter tasks](https://github.com/dlq/bids-explorer/issues?q=is%3Aiss
 
 Access to existing QC reports and motion/confound plots remain useful follow-ups to scope separately. They do not hold up parameter comparison or whole-study review. Surface viewing, additional EEG/MEG formats, NiiVue plugins, derivative overlays and read-only external workflow awareness retain their existing investigations and no implementation release assignment. Choose a target from a concrete practitioner example and measured source/format needs.
 
-## Parallel research track: embeddable web explorer and BrainBrowser
+<a id="parallel-research-track-embeddable-web-explorer-and-brainbrowser"></a>
 
-Explore a reusable web component that brings the logical BIDS explorer, source-backed metadata and viewing workflows to ordinary web pages, independent of VS Code. Aim for embedding in static sites, research portals and other applications, with broad browser compatibility. Track the scoped investigation in [#47](https://github.com/dlq/bids-explorer/issues/47). This is a separate experimental track with no assigned extension release; it may lead to a reusable package and contributions to BrainBrowser itself. The [initial research brief](RESEARCH.md#embeddable-web-explorer-and-brainbrowser--november-26-2026) records the questions and evidence boundaries.
+## BrainBrowser research handoff
 
-- **Portable explorer:** investigate standards-based Custom Elements, a small documented embedding API, events for selection and source choices, styling isolation, multiple instances, accessibility and clean teardown. Separate reusable BIDS interpretation, metadata, tables and source contracts from VS Code UI, storage and transport adapters. Start with a standalone page and an embedded example in an unrelated host page.
-- **Browser access and hosting:** test user-selected files/directories and archives, HTTP sources with and without range support, and an optional authenticated service beside remote data. Preserve provenance, bounded reads, cancellation and explicit coverage. Establish fallbacks for browser-specific filesystem APIs. Ordinary browsers do not inherit VS Code Remote SSH; decide how an authorized gateway would work before promising SSH or large remote SquashFS access. Measure transfer and browser memory, and examine browser/network caches and persistence with synthetic markers. Keep embedding credentials out of markup and URLs.
-- **Use BrainBrowser fully:** evaluate its volume and surface viewers, loaders, extension points and coordination capabilities using pinned source revisions and small public/synthetic examples. Compare against the shipped NiiVue workflow: NIfTI/gzip correctness, coordinate transforms and orientation, values and display controls, three planes plus 3D, crosshair cutaway, lightbox, screenshots, progressive first-frame loading, 4D playback and crosshair-linked voxel signal plots. Include surface geometry, scalar data, picking and volume/surface coordination where supported. Mark each capability as existing, achievable through public integration, requiring upstream work, or unresolved; do not assume feature parity.
-- **Compatibility and usability:** exercise Chrome/Edge, Firefox and Safari, including keyboard/screen-reader use, resizing, touch and constrained devices. Record tested versions and graphics/API limits; “any browser” is the portability goal, with supported environments and fallbacks established by evidence.
-- **BrainBrowser modernization:** audit dependencies, build/package delivery, module and worker boundaries, renderer APIs, resource disposal, type declarations, tests, browser CI and documentation. Prioritize measured blockers to useful workflows. Review licenses and distribution obligations before packaging; assess upstream contributions versus a maintained fork with explicit ownership and maintenance costs. No upstream changes or replacement of the extension's current viewer are implied by this investigation.
+Follow ongoing viewer research in the **[dlq/brainbrowser](https://github.com/dlq/brainbrowser) fork**. We closed [#47](https://github.com/dlq/bids-explorer/issues/47) on December 17, 2026. The web component, CBRAIN pilot and BrainBrowser modernization have no further milestones scheduled here. NiiVue remains the extension’s default viewer.
 
-The [initial source comparison](docs/evidence/brainbrowser/REPORT.md) identifies existing volume/surface APIs and gaps in progressive loading, 3D volume rendering and component lifecycle. A small isolated embedding now passes Chromium checks for slices, coordinates, playback and a voxel plot on known-value synthetic data. Broader browser, transformed-image, streaming and resource behavior remain unverified. Continue toward a reproducible embedding demonstration, a capability and browser matrix, reproducible correctness/performance/persistence results and a recommendation: feasibility, reusable boundaries, BrainBrowser improvements and proposed follow-up issues. Keep the extension release roadmap independent; decide later whether the component can also serve its webviews.
-
-### Next implementation milestones
-
-Main now includes a [standalone demo and embedding API](prototype/README.md) and a [CBRAIN Explore overlay](prototype/cbrain/README.md). Both targets share dataset browsing, metadata, participant/derivative projection and viewer controls. The standalone test covers Chromium and Playwright WebKit. The loopback BrainPortal test exercised session authorization, staged collection access, inherited metadata and both renderers on the shared synthetic dataset. Image reads currently buffer up to 64 MiB of encoded and decoded data.
-
-| Order    | Deliverable                                                                                                                                                                                                                                              | Acceptance                                                                                                                                                                                                                                                                                                                                                                               |
-| -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1        | **A reproducible CBRAIN pilot.** Add one command to start and verify an isolated portal with pinned CBRAIN and neuro-plugin revisions. Add startup and failure states for staged data, with a refresh path back into the existing portal workflow.       | A regular user who owns or can read the fixture opens Explore. A signed-out user and a regular user without access receive no dataset data. Exercise unstaged-to-ready, stale revision, oversized member, and switching between scans during a read. Preserve the existing CBRAIN viewer menu.                                                                                           |
-| 2        | **A portable embedding contract.** Publish TypeScript declarations in the web build and document configuration, selection events, styling, provider replacement and disposal. Add a plain host-page fixture that mounts directly with a custom provider. | Two instances render independently. Removing an instance or replacing a provider cancels its outstanding work. The host can move from one dataset to another without carrying forward old selection, metadata or derivative links. Test keyboard navigation, narrow layout, and stock Safari and Chromium. Record Firefox and screen-reader results before expanding support claims.     |
-| 3        | **Progressive imaging through the provider.** Add an optional abortable byte-stream capability. Pilot it with the staged CBRAIN provider and NiiVue, reusing the extension’s first-frame loader where practical.                                         | Under a throttled connection, a 4D scan displays its first frame before the full transfer ends. Later frames become selectable as supported, cancellation stops the request, and a late result cannot replace a newer scan. Record first-frame time, total bytes and peak memory on the same fixture. Keep bounded complete-buffer loading available through the existing read contract. |
-| Parallel | **BrainBrowser octant cutaway.** Use the existing NiiVue cutaway as the reference. Prototype a BrainBrowser-native volume renderer behind the renderer adapter after upstream ownership and contribution arrangements are clear.                         | A known-value asymmetric phantom verifies the visible octant, synchronized crosshair and correct voxel values. Extend checks to reflected, permuted and oblique affines before describing the feature as equivalent. Characterize browser support and renderer cleanup.                                                                                                                  |
-
-Start with three pilot changes in order: automate portal setup and teardown, add the permission and staging cases, then have a researcher navigate from a participant to inherited metadata and a scan in the portal. Use that walkthrough to choose the first UI correction. Keep archive access and separately linked CBRAIN datasets for follow-up after the staged-directory pilot. Keep these milestones independent of extension releases.
-
-### Imaging sidebar parity
-
-After the CBRAIN pilot and typed embedding contract, run this alongside progressive imaging and extension relationship work as capacity allows. Add a toggleable **Image controls** sidebar to the component. Use the [extension imaging workflow](docs/EVERYDAY_WORKFLOWS.md#inspect-images-and-diffusion-gradients) as the reference. The panel follows the selected scan and shows its acquisition metadata and header information. Group display options, voxel position and value, and 4D playback and signal controls as in the extension. Keep the panel usable in narrow embeds and accessible from the keyboard.
-
-- **NiiVue first.** Reuse shared viewer state and commands where possible. Bring over the extension's display controls, including slice layouts and orientation, Lightbox, 3D full volume and crosshair cutaway, and PNG screenshots. Keep existing coordinate entry, voxel values, frame selection, playback, and the signal plot synchronized with the viewer.
-- **BrainBrowser capabilities.** Expose controls supported by its adapter and document unavailable options. Keep octant cutaway on the parallel BrainBrowser milestone above, with the same known-value and orientation checks before claiming parity.
-- **Acceptance.** Use the same synthetic scans in the extension, standalone component, and CBRAIN Explore. Verify that the sidebar tracks scan changes, display controls affect the active renderer, coordinate and frame changes stay synchronized, and screenshots match the displayed view. Exercise keyboard access and narrow layouts in Chromium and WebKit. Record parity by renderer.
-
-### Coordinate shared work with the extension
-
-Use the [shared-code checkpoint](#shared-code-checkpoint-before-160) as the starting point for the component too. Record which browser imports are shared, which need a host adapter, and which are still provisional. Run a browser build without Node ambient types or polyfills and verify the shared fixtures in both targets. Keep the pure checks runnable with no BrainBrowser assets, portal credentials or live services. Add web-specific CI for the standalone build and provider tests. Keep authenticated portal and private SSH runs opt-in, and add security checks for the web and Rails code as the pilot moves toward distribution.
-
-The **CBRAIN pilot and typed embedding contract remain the first web deliverables**. They can proceed alongside the checkpoint. After that, carry extension features into the component in this order:
-
-1. **Field-map links and acquisition groups.** Adopt the shared 1.6.0 relationship rules when verified. Test the same explicit, ambiguous and unavailable targets in both hosts. The component reveals or opens the exact authorized provider resource and shows unresolved coverage in its own UI.
-2. **Acquisition search and export.** Follow the 1.7.0 query and result contracts. Pilot a paged provider query against one authorized dataset. Verify cancellation, source-qualified results, and explicit incomplete coverage before exposing export. Measure a representative study without indexing it in the browser.
-3. **Parameter comparison and study review.** Reuse the comparison and evidence models as the extension work defines them. Exercise a small cohort and preserve missing values and source evidence. Evaluate explicit validation only after the shared finding and navigation contracts are settled.
-
-Progressive browser imaging remains a web transport milestone. BrainBrowser octant rendering remains a parallel experiment. The first web ZIPs require the pilot and embedding checks above. Imaging sidebar parity and BrainBrowser octant rendering are follow-up features. Extension version numbers identify shared feature work and do not set web artifact versions or publication dates.
-
-### Web component distribution
-
-Build two versioned ZIPs from the same web build after the CBRAIN pilot and embedding contract checks pass.
-
-- **Static web component.** Include the Custom Element module, TypeScript declarations, styles, viewer pages and assets, and a minimal plain-HTML embedding example. Document how to preserve the asset layout, serve it on the host origin and supply a dataset provider.
-- **BrainPortal overlay.** Include the same web build plus the Explore viewer registration, authenticated Rails endpoints and installation instructions. Document the supported BrainPortal versions and how to verify the installation with the shared fixture.
-
-Test the unpacked ZIP in a plain host page and install the overlay ZIP in a disposable BrainPortal. Record the version, commit, included viewers and their license materials. Review BrainBrowser redistribution terms before including it in a public ZIP. Version and publish the web artifacts through an explicit workflow independent of the VS Code extension release and Marketplace workflow. Revisit npm distribution once a host needs package-manager installation.
+The [standalone demo](prototype/README.md) and [CBRAIN overlay](prototype/cbrain/README.md) remain available to reproduce earlier work. The [source comparison](docs/evidence/brainbrowser/REPORT.md) and [viewer parity notes](docs/BRAINBROWSER_PARITY.md) document the tested revisions, measured results and open questions.
 
 ## Maintenance and evidence to carry forward
 
