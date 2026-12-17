@@ -175,7 +175,7 @@ Match screenshots and visible labels to the documented release. The sidebar is t
 
 The [Everyday workflows guide](docs/EVERYDAY_WORKFLOWS.md) covers participant lookup and availability, inherited scan metadata, archives, linked derivatives, image inspection and diffusion gradients.
 
-Give each example one concrete task and an expected result. Once a signal preview is available, consider a small recording with events for a walkthrough on finding a channel and an event.
+Give each example one concrete task and an expected result. The [EEG walkthrough](docs/USER_GUIDE.md#inspect-an-eeg-recording) shows how to select channels in an EDF waveform preview and use **Go to event** to see a recorded event on the time axis.
 
 Use small public or synthetic examples, expected results and brief help when a study looks different, especially Missing versus Not checked and ambiguous metadata/source choices. Link the three guides from a concise Getting started list in the README and Marketplace description. Use the existing GitHub Markdown pages and keep the detailed reference separate. Scope the documentation work in an issue when each release starts.
 
