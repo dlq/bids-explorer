@@ -1,6 +1,6 @@
 # Changelog
 
-Record new changes under Unreleased. Released versions use `major.minor.patch`, tags `vX.Y.Z` and dated headings; see VERSIONING.md. Planned work belongs in PLANS.md. Version `1.0.1` is the Marketplace release; `v1.0.0` remains the original development-publisher artifact.
+Record new changes under Unreleased. Released versions use `major.minor.patch`, tags `vX.Y.Z` and dated headings; see VERSIONING.md. Planned work belongs in PLANS.md. Version `1.0.1` was the first public Marketplace release. `v1.0.0` remains the original development-publisher artifact.
 
 ## Unreleased
 

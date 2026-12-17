@@ -17,6 +17,8 @@ npm ci
 npm run check
 ```
 
+**On Windows**, the [CI workflow](../.github/workflows/ci.yml) runs `npm run format:check` and `npm test` for the quality step. Linux and macOS enforce per-file coverage, including cache persistence paths that Windows skips. If your local coverage check is blocked, include the output and the Windows test results in your pull request.
+
 Open the checkout in VS Code and press **F5 → Run BIDS Explorer**. The watch tasks compile host TypeScript and browser modules, then open an Extension Development Host on the synthetic study. Expand **BIDS**, open its JSON metadata and try branch refresh. Stop debugging to close that window. Source files must remain unchanged.
 
 Install the workspace's recommended Prettier and ESLint extensions for formatting and fixes on explicit save. No Git hooks are required.

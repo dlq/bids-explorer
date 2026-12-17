@@ -1,18 +1,17 @@
-## Problem and resulting behavior
+## What changed and why?
 
-Explain the research or development task this improves and what users will see.
+Link the issue if there is one. Tell us who this helps and how. Drafts are welcome, especially if you have a question for reviewers.
 
-Link the issue if there is one. Drafts are welcome: tell us what is ready and where you would like help. See [CONTRIBUTING.md](https://github.com/dlq/bids-explorer/blob/main/CONTRIBUTING.md) for review expectations.
+## How did you check it?
 
-## Verification
+For documentation or a reproduction, describe the steps, links or examples you checked.
 
-List checks performed and meaningful results. Note any untested platforms or external-data checks.
+For code, list the [relevant checks](https://github.com/dlq/bids-explorer/blob/main/docs/REQUIREMENTS.md#verification-by-change-scope) and results. Mention any checks you couldn't run and where you need help.
 
-For documentation or reproduction-only changes, describe what you checked and mark code-only items as not applicable. If a check is blocked by your setup, say which command failed and ask for help.
-
-- [ ] Applicable formatting, types, lint, coverage, integration and security checks passed.
-- [ ] Behavior changes include meaningful regression coverage.
-- [ ] Source datasets remain unchanged; source identity and partial coverage are preserved.
-- [ ] User-visible changes are documented under Unreleased, with relevant guide updates.
-
-Use synthetic/public reproductions. Omit credentials, private participant information, sensitive screenshots and private study paths.
+<!--
+For behavior changes, include a regression test. Preserve read-only access,
+source identity and partial coverage. Document notable user-visible changes
+under Unreleased and update the relevant guide.
+Use synthetic or public examples. Remove private paths, participant details,
+sensitive screenshots and credentials before posting.
+-->

@@ -1,15 +1,26 @@
 name: Suggest an improvement
-description: Describe a study-exploration task we could make easier.
+description: Suggest a change to the extension, web component, guides or contributor setup.
 body:
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where would this help?
+      multiple: true
+      options:
+        - VS Code extension
+        - Local browser demo
+        - Embedded or portal web component
+        - Documentation or contributor setup
+        - Not sure
   - type: textarea
     id: workflow
     attributes:
       label: What are you trying to do?
-      description: Describe the neuroimaging workflow and what makes it difficult today.
+      description: Tell us what makes this task difficult today. A short example is enough.
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
       label: What would help?
-      description: Describe the result you would like. A public or synthetic example can help; omit sensitive study information.
+      description: Describe the result you would like. Use public or synthetic examples. Omit private paths, participant details and credentials.

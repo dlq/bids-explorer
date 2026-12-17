@@ -65,13 +65,13 @@ This repository also includes an embeddable web explorer. It is an experimental 
 
 BIDS Explorer is available under the [MIT license](LICENSE). BIDS Explorer is distributed through the Marketplace and GitHub releases. Image rendering uses [NiiVue](https://github.com/niivue/niivue); bundled dependency notices are in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
 
-## Contribute without writing code
+## Ways to contribute
 
 - Try the Quickstart and tell us which step was hard to follow. Mention your OS and VS Code version so we can reproduce it.
 - Suggest clearer wording for a scan label, metadata field or guide. Tell us what you expected to see in your neuroimaging workflow.
 - Share a link to a small public BIDS study that shows a browsing or display problem, and describe what you expected BIDS Explorer to show.
 
-Use GitHub Issues to share feedback. Use public or synthetic data and omit private paths and participant details. [Give feedback](https://github.com/dlq/bids-explorer/issues/new/choose) · [Contribution guide](CONTRIBUTING.md)
+[Ask a question or share first impressions](https://github.com/dlq/bids-explorer/issues/54), even if you got stuck during setup. For a specific bug or suggestion, [open an issue](https://github.com/dlq/bids-explorer/issues/new/choose). Use public or synthetic examples and omit private paths and participant details.
 
 For a first code change, try the [contributor walkthrough](docs/FIRST_CONTRIBUTION.md) or choose a [good first issue](https://github.com/dlq/bids-explorer/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22). Questions and draft pull requests are welcome. Our [code of conduct](CODE_OF_CONDUCT.md) applies to everyone participating in the project.
 

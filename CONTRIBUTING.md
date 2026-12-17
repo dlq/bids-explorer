@@ -8,13 +8,15 @@ We welcome neuroimaging expertise, usability feedback, documentation corrections
 
 Try a walkthrough and tell us where it was confusing, suggest a clearer label with an example, or help reproduce a reported problem. For a small implementation task, see [good first issues](https://github.com/dlq/bids-explorer/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22) and [help wanted](https://github.com/dlq/bids-explorer/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22help%20wanted%22). Starter issues name the relevant files, expected result and checks.
 
-Comment on the issue if you would like to work on it, have a scope question or get stuck. Check for someone already working on it so effort is not duplicated. You are welcome to ask how a module or test works; familiarity with the whole codebase is not expected.
+Before starting, check the issue comments and [open pull requests](https://github.com/dlq/bids-explorer/pulls) for work in progress. A short comment like “I’d like to try this. Is anyone working on it?” helps us avoid duplicate work. If nothing fits, [tell us what interests you](https://github.com/dlq/bids-explorer/issues/54). Questions about setup, modules and tests are welcome.
 
 ## Report a problem or propose a change
 
-Use [GitHub issues](https://github.com/dlq/bids-explorer/issues). Describe the expected behavior, what happened, your extension/VS Code versions and whether the source is a directory, ZIP, tarball or SquashFS. Prefer a small synthetic reproduction. Remove participant identifiers, private paths and sensitive metadata from logs and screenshots.
+[Report a bug or suggest an improvement](https://github.com/dlq/bids-explorer/issues/new/choose). Tell us what you tried, what you expected and what happened. For the extension, include the VS Code and extension versions and source format. For the browser demo or a portal, include the browser version and build or commit if known. A small synthetic example helps. Remove participant identifiers, private paths, credentials and sensitive metadata from logs and screenshots.
 
 For suspected vulnerabilities, follow [SECURITY.md](SECURITY.md) and use private reporting instead of a public issue.
+
+## Planning a feature
 
 For planned work, keep direction and release themes in [PLANS.md](PLANS.md), and put the specific problem, acceptance criteria or research deliverable, dependencies and progress in a GitHub issue. Check existing issues before creating one and link it to the relevant plan theme. Record findings in RESEARCH.md and link the implementation PR back to its issue. An open issue is not a scheduled release commitment.
 
