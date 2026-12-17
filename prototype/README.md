@@ -1,5 +1,7 @@
 # BIDS Explorer web prototype
 
+This guide reproduces the prototype from [#47](https://github.com/dlq/bids-explorer/issues/47), now closed. Follow ongoing BrainBrowser research in [dlq/brainbrowser](https://github.com/dlq/brainbrowser).
+
 This standalone research build uses the extension’s BIDS entry recognition, metadata parser and inheritance resolver. The demo generates a two-participant dataset with 3D anatomy and an eight-volume resting-state scan. Open the functional scan to see the root-level repetition time and a scan-specific echo time that overrides the root value.
 
 ## Run the local demo with NiiVue

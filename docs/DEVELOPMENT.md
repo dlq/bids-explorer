@@ -27,7 +27,7 @@ Install the workspace's recommended Prettier and ESLint extensions for formattin
 
 Extension contributors do not need BrainBrowser, CBRAIN or a separate web server. Shared behavior changes also need affected web/provider tests and browser evidence from the same checkout. The [requirements matrix](REQUIREMENTS.md#verification-by-change-scope) defines checks for extension, shared, web and portal work; `npm run check` alone does not run provider/browser/portal tests.
 
-Use the [web guide](../prototype/README.md) or [CBRAIN guide](../prototype/cbrain/README.md) for those targets. Optional renderer assets and portal dependencies stay out of the extension setup and VSIX.
+Use the [web guide](../prototype/README.md) or [CBRAIN guide](../prototype/cbrain/README.md) to reproduce the existing prototypes. Follow ongoing BrainBrowser work in [dlq/brainbrowser](https://github.com/dlq/brainbrowser). Optional renderer assets and portal dependencies stay out of the extension setup and VSIX.
 
 ## Build and focused checks
 

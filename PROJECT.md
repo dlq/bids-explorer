@@ -32,7 +32,7 @@ BIDS Explorer owns navigation, metadata, relationships and image streaming; NiiV
 
 ## Shared development and target boundaries
 
-The extension and web research builds share selected BIDS interpretation, projections and viewer models. They keep separate UI, data-access, deployment and release adapters. Not every module under `src/core` is browser-portable. The [development and operational requirements](docs/REQUIREMENTS.md) define ownership, prerequisites, change-scoped checks, runtime limits and outstanding gates. Web/BrainBrowser/CBRAIN implementation is a separate workstream; shared changes need evidence from both consumers without adding web-only dependencies to the VSIX.
+The extension and web research builds share selected BIDS interpretation, projections and viewer models. They keep separate UI, data-access, deployment and release adapters. Not every module under `src/core` is browser-portable. The [development and operational requirements](docs/REQUIREMENTS.md) define ownership, prerequisites, change-scoped checks, runtime limits and outstanding gates. BrainBrowser research continues in [dlq/brainbrowser](https://github.com/dlq/brainbrowser) following the closure of [#47](https://github.com/dlq/bids-explorer/issues/47). The web and CBRAIN prototypes remain available for reference. Shared changes need evidence from both consumers without adding web-only dependencies to the VSIX.
 
 ## Documentation and development
 

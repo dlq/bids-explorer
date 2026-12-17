@@ -20,7 +20,11 @@ The [viewer comparison and implementation plan](docs/BRAINBROWSER_PARITY.md) rec
 
 ## Embeddable web explorer and BrainBrowser — November 26, 2026
 
-The requested side investigation is a browser-hosted, embeddable BIDS explorer that uses BrainBrowser as fully as practical and tests whether it can reproduce the current NiiVue workflows. It may motivate modernization or upgrades to BrainBrowser itself. This is an investigation brief, not a working prototype, a viewer migration decision or a scheduled extension release. [Roadmap scope](PLANS.md#parallel-research-track-embeddable-web-explorer-and-brainbrowser)
+**December 17, 2026 update.** We closed [#47](https://github.com/dlq/bids-explorer/issues/47). Follow ongoing research in the [dlq/brainbrowser](https://github.com/dlq/brainbrowser) fork. The [roadmap](PLANS.md#brainbrowser-research-handoff) links the prototypes and comparison results. NiiVue remains the default viewer.
+
+### Original investigation brief
+
+The investigation asked whether an embeddable BIDS explorer could reproduce the extension’s NiiVue workflows with BrainBrowser.
 
 The [BrainBrowser repository](https://github.com/aces/brainbrowser) describes separate Volume Viewer and Surface Viewer entry points, with the surface renderer using three.js. Its [official demos and documentation](https://brainbrowser.cbrain.mcgill.ca/) are starting points for exploring volume and surface workflows. These observations come from documentation review on November 26, 2026, not runtime or source-code verification. Pin a revision and inspect its actual APIs, supported formats, dependencies and licenses before making compatibility claims; historical presentations and hosted examples may describe different versions.
 
@@ -34,7 +38,7 @@ Record a capability matrix, browser/access matrix and modernization backlog with
 
 ### Initial source comparison — November 26, 2026
 
-Research issue [#47](https://github.com/dlq/bids-explorer/issues/47) now tracks the investigation. The [source/API comparison](docs/evidence/brainbrowser/REPORT.md) pins BrainBrowser revision `671e08bf3581ed72bcf68114ee867dde4fe713c4` (manifest 2.5.6) against BIDS Explorer 1.5.0 with NiiVue 0.69.0. It records existing APIs, likely integration work and upstream gaps. This was source inspection only: no browser parity, correctness, performance or persistence claim follows.
+The [source/API comparison](docs/evidence/brainbrowser/REPORT.md) pins BrainBrowser revision `671e08bf3581ed72bcf68114ee867dde4fe713c4` (manifest 2.5.6) against BIDS Explorer 1.5.0 with NiiVue 0.69.0. It records existing APIs, likely integration work and upstream gaps. This was source inspection only: no browser parity, correctness, performance or persistence claim follows.
 
 BrainBrowser already provides slice navigation, coordinate/value access, time-indexed volume data, demo playback and useful surface/scalar/picking capabilities, including GIFTI and FreeSurfer loaders. Its standard loader waits for complete files; no equivalent 3D voxel renderer or crosshair cutaway was found in the reviewed modules. A crosshair-linked plot appears feasible over the existing voxel/time API but needs integration and coordinate tests. Modified three.js r69, whole-file loading/inflation, global keyboard/render lifecycle, packaging and AGPL distribution choices are concrete modernization review points. The next experiment is a small same-data standalone/embedded harness, with numerical correctness and independent-instance teardown checked before performance or renderer replacement decisions.
 
