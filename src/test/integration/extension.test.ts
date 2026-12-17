@@ -21,6 +21,33 @@ async function waitFor(condition: () => boolean): Promise<void> {
   }
 }
 
+// VS Code accepts a folder edit before the workspace and its watchers have caught up.
+// Wait for this fixture's removal before deleting it or starting another edit.
+async function removeWorkspaceFixture(uri: vscode.Uri): Promise<boolean> {
+  const matches = (folder: vscode.WorkspaceFolder) => folder.uri.toString() === uri.toString();
+  const index = vscode.workspace.workspaceFolders?.findIndex(matches) ?? -1;
+  if (index < 0) return false;
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      listener.dispose();
+      reject(new Error('VS Code did not confirm fixture workspace removal within 5 seconds'));
+    }, 5000);
+    const listener = vscode.workspace.onDidChangeWorkspaceFolders((event) => {
+      if (!event.removed.some(matches)) return;
+      clearTimeout(timer);
+      listener.dispose();
+      resolve();
+    });
+    if (!vscode.workspace.updateWorkspaceFolders(index, 1)) {
+      clearTimeout(timer);
+      listener.dispose();
+      reject(new Error('VS Code rejected fixture workspace removal'));
+    }
+  });
+  assert.ok(!vscode.workspace.workspaceFolders?.some(matches));
+  return true;
+}
+
 suite('Automatic workspace recognition', () => {
   test('opening a BIDS workspace activates the extension and populates roots without Add Dataset', async function () {
     this.timeout(20000);
@@ -59,10 +86,7 @@ suite('Automatic workspace recognition', () => {
           .filter((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString()).length,
         1,
       );
-      index = vscode.workspace.workspaceFolders!.findIndex(
-        (item) => item.uri.toString() === uri.toString(),
-      );
-      assert.ok(vscode.workspace.updateWorkspaceFolders(index, 1));
+      assert.ok(await removeWorkspaceFixture(uri));
       await waitFor(
         () =>
           !provider.browser
@@ -77,21 +101,7 @@ suite('Automatic workspace recognition', () => {
           .some((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString()),
       );
       await vscode.commands.executeCommand('bidsExplorer.addDataset', uri);
-      index = vscode.workspace.workspaceFolders!.findIndex(
-        (item) => item.uri.toString() === uri.toString(),
-      );
-      await new Promise<void>((resolve, reject) => {
-        const listener = vscode.workspace.onDidChangeWorkspaceFolders((event) => {
-          if (event.removed.some((item) => item.uri.toString() === uri.toString())) {
-            listener.dispose();
-            resolve();
-          }
-        });
-        if (!vscode.workspace.updateWorkspaceFolders(index, 1)) {
-          listener.dispose();
-          reject(new Error('Could not request fixture workspace removal'));
-        }
-      });
+      assert.ok(await removeWorkspaceFixture(uri));
       // A Refresh waits for any recognition work; manually registered roots remain.
       await vscode.commands.executeCommand('bidsExplorer.refresh');
       const retained = provider.browser
@@ -104,10 +114,7 @@ suite('Automatic workspace recognition', () => {
       );
       assert.equal(new TextDecoder().decode(await vscode.workspace.fs.readFile(marker)), '{}');
     } finally {
-      const index = vscode.workspace.workspaceFolders!.findIndex(
-        (item) => item.uri.toString() === uri.toString(),
-      );
-      if (index >= 0) vscode.workspace.updateWorkspaceFolders(index, 1);
+      await removeWorkspaceFixture(uri);
       const root = provider.browser
         .datasets()
         .find((entry) => vscode.Uri.parse(entry.uri).toString() === uri.toString());
@@ -144,30 +151,15 @@ suite('BIDS Explorer directory workflows', () => {
         ),
       );
     } finally {
-      for (const uri of [firstUri, secondUri]) {
-        const index = vscode.workspace.workspaceFolders!.findIndex(
-          (folder) => folder.uri.toString() === uri.toString(),
-        );
-        if (index >= 0)
-          await new Promise<void>((resolve, reject) => {
-            const listener = vscode.workspace.onDidChangeWorkspaceFolders((event) => {
-              if (event.removed.some((folder) => folder.uri.toString() === uri.toString())) {
-                listener.dispose();
-                resolve();
-              }
-            });
-            if (!vscode.workspace.updateWorkspaceFolders(index, 1)) {
-              listener.dispose();
-              reject(new Error('Could not remove handoff fixture'));
-            }
-          });
-      }
+      for (const uri of [firstUri, secondUri]) await removeWorkspaceFixture(uri);
       await rm(first, { recursive: true, force: true, maxRetries: 5 });
       await rm(second, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
-  test('commands register a real dataset, open a file, show provenance and remove registration without deleting data', async () => {
+  test('commands register a real dataset, open a file, show provenance and remove registration without deleting data', async function () {
+    // Workspace handoff alone allows 5 seconds for VS Code to acknowledge an edit.
+    this.timeout(15000);
     const extension = vscode.extensions.getExtension<ExplorerApi>(extensionId);
     assert.ok(extension);
     const { provider } = await extension.activate();
@@ -240,17 +232,15 @@ suite('BIDS Explorer directory workflows', () => {
           'bidsExplorer.removeDataset',
           provider.element(registered),
         );
-      const workspaceIndex =
-        vscode.workspace.workspaceFolders?.findIndex(
-          (item) => item.uri.toString() === vscode.Uri.file(folder).toString(),
-        ) ?? -1;
-      if (workspaceIndex >= 0) vscode.workspace.updateWorkspaceFolders(workspaceIndex, 1);
+      await removeWorkspaceFixture(vscode.Uri.file(folder));
       await vscode.commands.executeCommand('workbench.action.closeAllEditors');
       await rm(folder, { recursive: true, force: true, maxRetries: 5 });
     }
   });
 
-  test('native tree is lazy, labels canonical folders, preserves physical names and isolates branch refresh', async () => {
+  test('native tree is lazy, labels canonical folders, preserves physical names and isolates branch refresh', async function () {
+    // This exercises real directory enumeration and cleanup, including Windows file-lock retries.
+    this.timeout(10000);
     const folder = await mkdtemp(join(tmpdir(), 'bids-tree-'));
     const browser = new DatasetBrowser(new LocalDirectorySource()),
       provider = new DatasetTreeProvider(browser);
