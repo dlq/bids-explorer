@@ -8,8 +8,28 @@ import * as vscode from 'vscode';
 import type { activate } from '../../extension';
 import type { DirectoryEntry } from '../../core/directory';
 
+async function availabilitySnapshot(panel: vscode.WebviewPanel, label: string): Promise<string> {
+  const deadline = Date.now() + 5000;
+  for (;;) {
+    const html = panel.webview.html;
+    if (html.includes('Snapshot ready.')) return html;
+    assert.doesNotMatch(
+      html,
+      /Scan failed\.|Scan cancelled\./,
+      label + ' availability scan did not complete',
+    );
+    assert.ok(
+      Date.now() < deadline,
+      label + ' availability snapshot did not finish within 5 seconds',
+    );
+    await setTimeout(25);
+  }
+}
+
 suite('Participant derivatives view', () => {
-  test('shows raw sessions once and participant derivative pipelines with original resources, retaining the dataset pipeline view', async () => {
+  test('shows raw sessions once and participant derivative pipelines with original resources, retaining the dataset pipeline view', async function () {
+    // Two independent snapshots plus registration, settings updates and cleanup.
+    this.timeout(20000);
     const extension = vscode.extensions.getExtension<ReturnType<typeof activate>>(extensionId)!;
     const api = await extension.activate();
     const folder = await mkdtemp(join(tmpdir(), 'bids-participant-view-host-'));
@@ -103,13 +123,7 @@ suite('Participant derivatives view', () => {
       );
       assert.ok(panel);
       try {
-        for (
-          let attempt = 0;
-          attempt < 100 && !panel.webview.html.includes('Snapshot ready.');
-          attempt++
-        )
-          await setTimeout(25);
-        const html = panel.webview.html;
+        const html = await availabilitySnapshot(panel, 'In-dataset');
         assert.match(html, /Snapshot ready\. 2 participants indexed\./);
         assert.doesNotMatch(html, /data-page="/);
         assert.match(html, /data-view="sessions" aria-pressed="true">By session/);
@@ -180,14 +194,9 @@ suite('Participant derivatives view', () => {
         );
         assert.ok(linkedPanel);
         try {
-          for (
-            let attempt = 0;
-            attempt < 100 && !linkedPanel.webview.html.includes('Snapshot ready.');
-            attempt++
-          )
-            await setTimeout(25);
-          assert.ok(linkedPanel.webview.html.includes(`separate-preproc (${external.datasetUri})`));
-          assert.match(linkedPanel.webview.html, /separate-preproc .* · <strong>anat<\/strong>/);
+          const html = await availabilitySnapshot(linkedPanel, 'Linked');
+          assert.ok(html.includes(`separate-preproc (${external.datasetUri})`));
+          assert.match(html, /separate-preproc .* · <strong>anat<\/strong>/);
         } finally {
           linkedPanel.dispose();
         }

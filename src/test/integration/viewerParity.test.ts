@@ -9,7 +9,7 @@ import { DatasetTreeProvider } from '../../ui/datasetTreeProvider';
 import type { ImageState } from '../../webview/imageViewTypes';
 import { extensionId } from '../extensionId';
 import { viewerFixture } from '../viewerFixture';
-import { assertHostMessages } from './assertHostMessages';
+import { observeProbedImage } from './assertHostMessages';
 
 suite('Shared viewer fixture', () => {
   test('extension matches web coordinates, voxel values, trace and frame commands', async function () {
@@ -30,13 +30,10 @@ suite('Shared viewer fixture', () => {
       assert.ok(panel);
       let state: Partial<ImageState> = {};
       let onState: (() => void) | undefined;
-      const listener = panel.webview.onDidReceiveMessage(
-        (message: Partial<ImageState> & { type?: string }) => {
-          if (message.type !== 'imageState') return;
-          state = { ...state, ...message, signal: message.signal ?? state.signal };
-          onState?.();
-        },
-      );
+      const listener = observeProbedImage(panel.webview, (message: Partial<ImageState>) => {
+        state = { ...state, ...message, signal: message.signal ?? state.signal };
+        onState?.();
+      });
       async function waitFor(expected: () => boolean, label: string, timeout = 7000) {
         if (expected()) return;
         // State changes are pushed by the viewer. Avoid queuing repeated layout inspections.
@@ -53,20 +50,31 @@ suite('Shared viewer fixture', () => {
           };
         });
       }
-      const command = (action: string, value?: unknown) =>
-        panel.webview.postMessage({ type: 'imageControl', control: { action, value } });
+      const command = async (action: string, value?: unknown) => {
+        assert.ok(
+          await panel.webview.postMessage({ type: 'imageControl', control: { action, value } }),
+          'Viewer did not accept ' + action,
+        );
+      };
       try {
-        await assertHostMessages(panel.webview, 'inspect');
+        await listener.verify();
         // Allow the same cold WebGL startup budget as the progressive viewer test.
         await waitFor(
-          () => state.loadedFrames === 8 || !!state.status?.startsWith('Unable'),
+          () =>
+            (state.loadedFrames === 8 &&
+              state.navigationEnabled === true &&
+              state.status === '8 frames loaded.') ||
+            !!state.status?.startsWith('Unable'),
           'full dataset',
           20000,
         );
         assert.equal(state.loadedFrames, 8, state.status);
         await command('position', { space: 'voxel', coordinates: [9, 17, 8] });
         await waitFor(
-          () => state.voxelValue === '87' && state.signal?.values.length === 8,
+          () =>
+            state.voxelValue === '87' &&
+            state.signal?.voxel.join() === '9,17,8' &&
+            state.signal.values.length === 8,
           'first voxel',
         );
         assert.deepEqual(state.coordinates?.physical, [-14, -7.5, -12]);
