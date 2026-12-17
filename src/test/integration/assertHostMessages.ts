@@ -2,19 +2,38 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import type * as vscode from 'vscode';
 
+// Replacing webview.html starts a new viewer. Only its messages can establish
+// readiness or satisfy controls, even if the old viewer finishes loading late.
+export function observeProbedImage<T>(webview: vscode.Webview, onState: (state: T) => void) {
+  const probe = randomBytes(12).toString('hex');
+  const listener = webview.onDidReceiveMessage((message: T & { type?: string; probe?: string }) => {
+    if (message.type === 'imageState' && message.probe === probe) onState(message);
+  });
+  return {
+    verify: () => assertHostMessages(webview, 'inspect', probe),
+    dispose: () => {
+      listener.dispose();
+    },
+  };
+}
+
 /** Exercise real client handlers under their CSP; the injected probe never ships. */
 export async function assertHostMessages(
   webview: vscode.Webview,
   inspect: unknown = { type: 'inspect' },
+  probe = randomBytes(12).toString('hex'),
 ): Promise<void> {
   const nonce = /nonce="([a-f0-9]+)"/.exec(webview.html)?.[1];
   assert.ok(nonce, 'The client must use a nonce-restricted script policy');
-  const probe = randomBytes(12).toString('hex');
   let ready = false;
   let counts: number[] | undefined;
   const listener = webview.onDidReceiveMessage((message: unknown) => {
     if (!message || typeof message !== 'object' || !('type' in message)) return;
-    if (message.type === 'rendered' || message.type === 'imageState') ready = true;
+    if (
+      message.type === 'rendered' ||
+      (message.type === 'imageState' && 'probe' in message && message.probe === probe)
+    )
+      ready = true;
     if (message.type === probe && 'counts' in message) counts = message.counts as number[];
   });
   try {
@@ -27,7 +46,7 @@ export async function assertHostMessages(
         ...securityApi,
         postMessage(message) {
           if (message?.type === 'rendered' || message?.type === 'imageState') securityReplies++;
-          securityApi.postMessage(message);
+          securityApi.postMessage(message?.type === 'imageState' ? {...message, probe: '${probe}'} : message);
         }
       });
       window.addEventListener('message', event => {

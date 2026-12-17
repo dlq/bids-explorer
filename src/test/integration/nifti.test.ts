@@ -1,4 +1,4 @@
-import { assertHostMessages } from './assertHostMessages';
+import { observeProbedImage } from './assertHostMessages';
 import { extensionId } from '../extensionId';
 import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
@@ -122,14 +122,14 @@ suite('Progressive NIfTI viewer', () => {
           };
         } = {};
         let showedFirstFrame = false;
-        const listener = panel.webview.onDidReceiveMessage((state: typeof report) => {
+        const listener = observeProbedImage(panel.webview, (state: typeof report) => {
           if (state.status?.startsWith('Showing frame 1 of 2.') && !state.loadedFrames)
             showedFirstFrame = true;
           // Routine image updates omit inspection-only fields such as camera and clip planes.
           report = { ...report, ...state, signal: state.signal ?? report.signal };
         });
         try {
-          await assertHostMessages(panel.webview, 'inspect');
+          await listener.verify();
           const deadline = Date.now() + 20000;
           while (!report.loadedFrames && !report.status?.startsWith('Unable')) {
             assert.ok(
