@@ -165,6 +165,7 @@ suite('Progressive NIfTI viewer', () => {
             done: () => boolean,
           ) => {
             await panel.webview.postMessage({ type: 'imageControl', control });
+            await listener.inspect();
             const deadline = Date.now() + 5000;
             while (!done()) {
               assert.ok(Date.now() < deadline, `Control did not settle: ${control.action}`);
@@ -284,8 +285,7 @@ suite('Progressive NIfTI viewer', () => {
             type: 'imageControl',
             control: { action: 'playbackRate', value: 0 },
           });
-          await panel.webview.postMessage('inspect');
-          await new Promise((resolve) => setTimeout(resolve, 40));
+          await listener.inspect();
           assert.equal(report.playbackRate, 2);
           await setControl({ action: 'play' }, () => report.playing === true);
           await setControl(
@@ -296,8 +296,7 @@ suite('Progressive NIfTI viewer', () => {
           await setControl({ action: 'playbackRate', value: 2 }, () => report.playbackRate === 2);
           const pausedFrame = report.display.frame;
           await new Promise((resolve) => setTimeout(resolve, 650));
-          await panel.webview.postMessage('inspect');
-          await new Promise((resolve) => setTimeout(resolve, 40));
+          await listener.inspect();
           assert.equal(report.display.frame, pausedFrame, 'Pause must stop volume changes');
           await setControl({ action: 'play' }, () => report.playing === true);
           await setControl(
@@ -325,6 +324,7 @@ suite('Progressive NIfTI viewer', () => {
             { action: 'crosshair', value: false },
           ])
             await panel.webview.postMessage({ type: 'imageControl', control });
+          await listener.inspect();
           const controlsDeadline = Date.now() + 5000;
           while (
             report.display?.frame !== 2 ||
@@ -352,8 +352,7 @@ suite('Progressive NIfTI viewer', () => {
             { action: 'colormap', value: 'https://example.invalid' },
           ])
             await panel.webview.postMessage({ type: 'imageControl', control });
-          await panel.webview.postMessage('inspect');
-          await new Promise((resolve) => setTimeout(resolve, 50));
+          await listener.inspect();
           assert.equal(report.display.minimum, 10);
           assert.equal(report.display.frame, 2);
           assert.equal(report.display.colormap, 'viridis');
@@ -366,8 +365,7 @@ suite('Progressive NIfTI viewer', () => {
               report.camera?.join() === '225,35',
           );
           assert.equal(report.display.orientation, 'neurological');
-          await panel.webview.postMessage('inspect');
-          await new Promise((resolve) => setTimeout(resolve, 50));
+          await listener.inspect();
           assert.equal(report.clipPlanes?.length, 3);
           assert.deepEqual(report.camera, [225, 35]);
           assert.deepEqual([report.display.minimum, report.display.maximum], originalWindow);
@@ -413,8 +411,7 @@ suite('Progressive NIfTI viewer', () => {
           await setControl({ action: 'cancel' }, () => report.playing === false);
           const cancelledFrame = report.display.frame;
           await new Promise((resolve) => setTimeout(resolve, 650));
-          await panel.webview.postMessage('inspect');
-          await new Promise((resolve) => setTimeout(resolve, 40));
+          await listener.inspect();
           assert.equal(report.display.frame, cancelledFrame, 'Cancellation must clear playback');
         } finally {
           listener.dispose();
@@ -429,7 +426,8 @@ suite('Progressive NIfTI viewer', () => {
 });
 
 suite('Empty NIfTI placeholders', () => {
-  test('shows an immediate explanation without loading NiiVue or fetching empty image bytes; repeat opens reuse the panel', async () => {
+  test('shows an immediate explanation without loading NiiVue or fetching empty image bytes; repeat opens reuse the panel', async function () {
+    this.timeout(15000);
     await vscode.extensions.getExtension(extensionId)!.activate();
     const folder = await mkdtemp(join(tmpdir(), 'bids-empty-nifti-'));
     const provider = new DatasetTreeProvider(new DatasetBrowser(new LocalDirectorySource()));

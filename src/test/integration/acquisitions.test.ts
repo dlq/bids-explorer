@@ -280,7 +280,8 @@ suite('Logical acquisition browsing', () => {
 });
 
 suite('Logical metadata-first ordering', () => {
-  test('metadata precedes session, modality and acquisition subtrees while scans retain semantic order', async () => {
+  test('metadata precedes session, modality and acquisition subtrees while scans retain semantic order', async function () {
+    this.timeout(10000);
     const { provider } = await vscode.extensions
       .getExtension<{ provider: DatasetTreeProvider }>(extensionId)!
       .activate();

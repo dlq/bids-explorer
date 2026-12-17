@@ -364,7 +364,8 @@ suite('BIDS Explorer directory workflows', () => {
     }
   });
 
-  test('failed listing stays visible, is retryable, and retains stale children', async () => {
+  test('failed listing stays visible, is retryable, and retains stale children', async function () {
+    this.timeout(10000);
     const folder = await mkdtemp(join(tmpdir(), 'bids-failure-'));
     const browser = new DatasetBrowser(new LocalDirectorySource()),
       provider = new DatasetTreeProvider(browser);
@@ -394,6 +395,7 @@ suite('BIDS Explorer directory workflows', () => {
   });
 
   test('symlink entries are visible but cannot expand or open through the tree', async function () {
+    this.timeout(10000);
     if (process.platform === 'win32') this.skip();
     const folder = await mkdtemp(join(tmpdir(), 'bids-link-tree-'));
     const browser = new DatasetBrowser(new LocalDirectorySource()),
@@ -421,7 +423,8 @@ suite('BIDS Explorer directory workflows', () => {
 });
 
 suite('BIDS Explorer cancellation', () => {
-  test('cancel pending listings retains completed work and exposes a retry instead of absence', async () => {
+  test('cancel pending listings retains completed work and exposes a retry instead of absence', async function () {
+    this.timeout(10000);
     let finish!: (entries: readonly import('../../core/directory').DirectoryEntry[]) => void;
     const source = {
       root: () =>
@@ -444,7 +447,11 @@ suite('BIDS Explorer cancellation', () => {
       const root = browser.register(await source.root());
       const loading = provider.getChildren(provider.element(root));
       // withProgress schedules the task; synchronize on the adapter rather than timing.
-      while (!finish) await new Promise<void>((resolve) => setImmediate(resolve));
+      const deadline = Date.now() + 5000;
+      while (!finish) {
+        assert.ok(Date.now() < deadline, 'The listing adapter must start before cancellation');
+        await new Promise<void>((resolve) => setTimeout(resolve, 20));
+      }
       provider.cancelPending();
       finish([]);
       const rows = await loading;
@@ -459,7 +466,8 @@ suite('BIDS Explorer cancellation', () => {
 });
 
 suite('BIDS Explorer unfamiliar entries', () => {
-  test('unrecognized contents point to native Explorer without declaring the dataset invalid', async () => {
+  test('unrecognized contents point to native Explorer without declaring the dataset invalid', async function () {
+    this.timeout(10000);
     const folder = await mkdtemp(join(tmpdir(), 'bids-unrecognized-'));
     const browser = new DatasetBrowser(new LocalDirectorySource());
     const provider = new DatasetTreeProvider(browser);

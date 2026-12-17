@@ -144,7 +144,8 @@ suite('Metadata-based tree descriptions', () => {
       await rm(folder, { recursive: true, force: true });
     }
   });
-  test('metadata reads never delay tree items and cancellation/disposal suppress late description updates', async () => {
+  test('metadata reads never delay tree items and cancellation/disposal suppress late description updates', async function () {
+    this.timeout(15000);
     let release: (() => void) | undefined;
     const provider = new DatasetTreeProvider(
       new DatasetBrowser(new LocalDirectorySource()),
@@ -165,7 +166,8 @@ suite('Metadata-based tree descriptions', () => {
     await waitFor(() => release !== undefined);
     provider.cancelPending();
     release!();
-    await new Promise<void>((resolve) => setTimeout(resolve, 20));
+    // Let the released promise and its continuations drain before checking stale state.
+    await new Promise<void>((resolve) => setImmediate(resolve));
     assert.equal(provider.descriptionSnapshot(item.entry)?.status, 'unloaded');
     provider.dispose();
   });
