@@ -1,10 +1,11 @@
 import { constants } from 'node:fs';
 import { lstat, open } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { isArchiveUri, parseArchiveUri } from '../core/archiveUri';
-import { repeated, TableRecords, TableSizeError } from '../core/tables';
+import { basename } from 'node:path';
+import { isArchiveUri, parseArchiveUri, resourcePath } from '../core/archiveUri';
+import { repeated, summaryTableKind, TableRecords, TableSizeError } from '../core/tables';
 import type {
-  ParticipantTablePage,
+  TablePageProgress,
   SummaryTablePreview,
   TableRow,
   TableSnapshot,
@@ -13,17 +14,19 @@ import { streamArchiveMember } from './archiveMember';
 import { loadArchiveTableDictionary } from './archiveMetadata';
 import { sameFileRevision } from './fileRevision';
 import { loadParticipantsDictionary } from './participants';
-import { loadSummaryTable } from './summaryTables';
+import { loadSummaryTable, loadTableDictionary } from './summaryTables';
 
 const limit = 512 * 1024 ** 2;
-const PARTICIPANT_PAGE_SIZE = 50;
+const PAGE_SIZE = 50;
 const shortCell = (text: string) => text.slice(0, 2001);
 
-export async function loadParticipantPreview(uri: string, signal: AbortSignal) {
+export async function loadTablePreview(uri: string, signal: AbortSignal, datasetUri?: string) {
+  const kind = summaryTableKind(basename(resourcePath(uri)));
   try {
-    return { data: await loadSummaryTable(uri, signal) };
+    return { data: await loadSummaryTable(uri, signal, datasetUri) };
   } catch (error) {
     signal.throwIfAborted();
+    if (kind !== 'events' && kind !== 'participants') throw error;
     // Archive readers check the member size before passing bytes to the text reader.
     if (
       !(error instanceof TableSizeError) &&
@@ -38,25 +41,28 @@ export async function loadParticipantPreview(uri: string, signal: AbortSignal) {
   }
   const dictionary = await (isArchiveUri(uri)
     ? loadArchiveTableDictionary(uri, signal)
-    : loadParticipantsDictionary(uri, signal));
-  return { dictionary };
+    : kind === 'events'
+      ? loadTableDictionary(datasetUri!, uri, signal)
+      : loadParticipantsDictionary(uri, signal));
+  return { kind, dictionary };
 }
 
 // Reject known links and special files before opening. The descriptor supplies the scan bounds.
-async function participantTableCandidate(path: string) {
+async function tableCandidate(path: string) {
   const candidate = await lstat(path);
-  if (!candidate.isFile()) throw new Error('Participants preview requires an ordinary file.');
+  if (!candidate.isFile()) throw new Error('Table preview requires an ordinary file.');
   return candidate;
 }
 
-export async function scanParticipantTable(
+export async function scanTablePage(
   uri: string,
   page: number,
   filter: string,
   signal: AbortSignal,
-  onProgress: (progress: ParticipantTablePage) => void,
+  onProgress: (progress: TablePageProgress) => void,
   previous?: TableSnapshot['snapshot'],
-): Promise<{ data: Omit<SummaryTablePreview, 'dictionary'>; progress: ParticipantTablePage }> {
+): Promise<{ data: Omit<SummaryTablePreview, 'dictionary'>; progress: TablePageProgress }> {
+  const events = summaryTableKind(basename(resourcePath(uri))) === 'events';
   const archiveSource = isArchiveUri(uri) ? parseArchiveUri(uri) : undefined;
   const decoder = new TextDecoder('utf-8', { fatal: true });
   const rows: TableRow[] = [];
@@ -69,7 +75,7 @@ export async function scanParticipantTable(
   let modifiedAt = 0;
   let lastUpdate = 0;
   const query = filter.toLowerCase();
-  const progress = (state: ParticipantTablePage['state']): ParticipantTablePage => ({
+  const progress = (state: TablePageProgress['state']): TablePageProgress => ({
     page,
     filter,
     checked,
@@ -80,12 +86,14 @@ export async function scanParticipantTable(
   });
   const start = ({ bytes }: { bytes: number }) => {
     totalBytes = bytes;
-    if (bytes > limit) throw new Error('Participants table exceeds the 512 MiB preview limit.');
+    if (bytes > limit) throw new Error('Table exceeds the 512 MiB preview limit.');
     if (
       previous &&
-      (previous.revision.size !== bytes || previous.revision.modifiedAt !== modifiedAt)
+      (previous.sourceUri !== uri ||
+        previous.revision.size !== bytes ||
+        previous.revision.modifiedAt !== modifiedAt)
     )
-      throw new Error('Participants table changed. Reload the snapshot to continue.');
+      throw new Error('Table changed. Reload the snapshot to continue.');
     onProgress(progress('scanning'));
     return Promise.resolve();
   };
@@ -97,7 +105,7 @@ export async function scanParticipantTable(
     checked++;
     if (row.cells.length !== columns.length) unevenRows++;
     if (query && !row.cells.some((cell) => cell.toLowerCase().includes(query))) return;
-    if (Math.floor(matched++ / PARTICIPANT_PAGE_SIZE) === page)
+    if (Math.floor(matched++ / PAGE_SIZE) === page)
       rows.push({
         line: row.line,
         cells: row.cells.map(shortCell),
@@ -120,7 +128,7 @@ export async function scanParticipantTable(
     } else {
       const path = fileURLToPath(uri);
       signal.throwIfAborted();
-      const candidate = await participantTableCandidate(path);
+      const candidate = await tableCandidate(path);
       signal.throwIfAborted();
       const handle = await open(
         path,
@@ -130,7 +138,7 @@ export async function scanParticipantTable(
         const before = await handle.stat();
         // A replacement link can resolve to the original file on hosts without O_NOFOLLOW.
         if (!sameFileRevision(candidate, before) || !sameFileRevision(before, await lstat(path)))
-          throw new Error('Participants table changed while opening.');
+          throw new Error('Table changed while opening.');
         signal.throwIfAborted();
         modifiedAt = before.mtimeMs;
         await start({ bytes: before.size });
@@ -143,14 +151,14 @@ export async function scanParticipantTable(
             Math.min(buffer.length, totalBytes - bytes),
             bytes,
           );
-          if (!result.bytesRead) throw new Error('Participants table ended during the read.');
+          if (!result.bytesRead) throw new Error('Table ended during the read.');
           await consume(buffer.subarray(0, result.bytesRead));
         }
         if (
           !sameFileRevision(before, await handle.stat()) ||
           !sameFileRevision(before, await lstat(path))
         )
-          throw new Error('Participants table changed while reading.');
+          throw new Error('Table changed while reading.');
       } finally {
         await handle.close();
       }
@@ -160,7 +168,7 @@ export async function scanParticipantTable(
     return {
       progress: progress('complete'),
       data: {
-        kind: 'participants',
+        kind: events ? 'events' : 'participants',
         table: {
           snapshot: {
             sourceUri: uri,
@@ -169,7 +177,7 @@ export async function scanParticipantTable(
             revision: { size: bytes, modifiedAt },
             capturedAt: new Date().toISOString(),
           },
-          identifierColumn: 'participant_id',
+          identifierColumn: events ? '' : 'participant_id',
           columns,
           rows,
           duplicateHeaders: repeated(columns),

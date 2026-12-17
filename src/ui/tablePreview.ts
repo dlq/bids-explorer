@@ -3,10 +3,9 @@ import * as vscode from 'vscode';
 import { basename, dirname } from 'node:path';
 import { isArchiveUri, resourcePath } from '../core/archiveUri';
 import { randomBytes } from 'node:crypto';
-import { loadSummaryTable } from '../sources/summaryTables';
 import { summaryTableKind } from '../core/tables';
-import { loadParticipantPreview, scanParticipantTable } from '../sources/participantTablePaging';
-import type { ParticipantTablePage } from '../core/tableTypes';
+import { loadTablePreview, scanTablePage } from '../sources/tablePaging';
+import type { TablePageProgress } from '../core/tableTypes';
 import type { TextSnapshot } from '../core/textSnapshot';
 
 type OpenScan = (
@@ -42,10 +41,7 @@ export class TablePreviewManager extends PreviewPanelManager {
 
   open(uri: vscode.Uri, datasetUri?: string, tablePath?: string): Promise<vscode.WebviewPanel> {
     const key = uri.toString() + (isParticipantsTable(uri) ? '' : '\n' + (datasetUri ?? ''));
-    const load = async (signal: AbortSignal) =>
-      isParticipantsTable(uri)
-        ? loadParticipantPreview(uri.toString(), signal)
-        : { data: await loadSummaryTable(uri.toString(), signal, datasetUri) };
+    const load = (signal: AbortSignal) => loadTablePreview(uri.toString(), signal, datasetUri);
     return this.showPanel(key, load, (initial) =>
       this.render(uri, load, initial, this.openScan?.bind(undefined, datasetUri, tablePath)),
     );
@@ -53,8 +49,8 @@ export class TablePreviewManager extends PreviewPanelManager {
 
   private render(
     uri: vscode.Uri,
-    load: (signal: AbortSignal) => ReturnType<typeof loadParticipantPreview>,
-    initial: Awaited<ReturnType<typeof loadParticipantPreview>>,
+    load: (signal: AbortSignal) => ReturnType<typeof loadTablePreview>,
+    initial: Awaited<ReturnType<typeof loadTablePreview>>,
     openScan?: (table: TextSnapshot, filename: string, signal: AbortSignal) => Promise<string>,
   ): vscode.WebviewPanel {
     let { data, dictionary } = initial;
@@ -64,7 +60,7 @@ export class TablePreviewManager extends PreviewPanelManager {
         ? 'Sessions'
         : data?.kind === 'scans'
           ? 'Scans'
-          : data?.kind === 'events'
+          : (data?.kind ?? initial.kind) === 'events'
             ? 'Events'
             : data?.kind === 'table'
               ? 'Table'
@@ -77,8 +73,8 @@ export class TablePreviewManager extends PreviewPanelManager {
     let scanController: AbortController | undefined;
     let scanRevision = 0;
     let tableController: AbortController | undefined;
-    let tablePage: ParticipantTablePage | undefined;
-    let latestProgress: ParticipantTablePage | undefined;
+    let tablePage: TablePageProgress | undefined;
+    let latestProgress: TablePageProgress | undefined;
     const publish = () => {
       if (!data) return;
 
@@ -102,8 +98,8 @@ export class TablePreviewManager extends PreviewPanelManager {
           : data.dictionary,
       });
     };
-    const scanPage = async (page: number, filter: string, reload = false) => {
-      const companion = dictionary;
+    const scanPage = async (page: number, filter: string, reloadDictionary?: typeof dictionary) => {
+      const companion = reloadDictionary ?? dictionary;
       if (!companion) return;
       tableController?.abort();
       const controller = (tableController = new AbortController());
@@ -111,7 +107,7 @@ export class TablePreviewManager extends PreviewPanelManager {
       try {
         const result = await this.read(
           (signal) =>
-            scanParticipantTable(
+            scanTablePage(
               uri.toString(),
               page,
               filter,
@@ -122,11 +118,12 @@ export class TablePreviewManager extends PreviewPanelManager {
                   void panel.webview.postMessage({ type: 'tableProgress', progress });
                 }
               },
-              reload ? undefined : data?.table.snapshot,
+              reloadDictionary ? undefined : data?.table.snapshot,
             ),
           controller,
         );
         if (current()) {
+          dictionary = companion;
           data = { ...result.data, dictionary: companion };
           tablePage = result.progress;
           latestProgress = undefined;
@@ -136,7 +133,7 @@ export class TablePreviewManager extends PreviewPanelManager {
         if (current() && !controller.signal.aborted)
           await panel.webview.postMessage({
             type: 'error',
-            message: `Could not read the Participants table. ${String(error)}`,
+            message: `Could not read the table. ${String(error)}`,
           });
       } finally {
         if (current()) tableController = undefined;
@@ -152,7 +149,7 @@ export class TablePreviewManager extends PreviewPanelManager {
       }
       if (message.type === 'cancelTable') tableController?.abort();
       if (
-        message.type === 'participantPage' &&
+        message.type === 'requestTablePage' &&
         dictionary &&
         !reloadController &&
         'page' in message &&
@@ -249,8 +246,7 @@ export class TablePreviewManager extends PreviewPanelManager {
           const next = await this.read(load, reloadController);
           if (!closed) {
             if (next.dictionary) {
-              dictionary = next.dictionary;
-              await scanPage(0, tablePage?.filter ?? '', true);
+              await scanPage(0, tablePage?.filter ?? '', next.dictionary);
             } else {
               ({ data, dictionary } = next);
               tablePage = undefined;

@@ -29,7 +29,12 @@ async function rendered(
       'rowCount' in message &&
       message.rowCount === count
     ) {
-      last = 'scanStatus' in message ? message.scanStatus : undefined;
+      last =
+        'tableProgress' in message && message.tableProgress
+          ? message.tableProgress
+          : 'scanStatus' in message
+            ? message.scanStatus
+            : undefined;
       if (matches(message)) result = message;
     }
   });
@@ -495,6 +500,82 @@ suite('Large Participants tables', () => {
       );
       assert.match(String(empty.tableProgress), /0 matches/);
       assert.equal(await readFile(uri.fsPath, 'utf8'), contents);
+    } finally {
+      manager.dispose();
+      await rm(folder, { recursive: true, force: true, maxRetries: 5 });
+    }
+  });
+});
+
+suite('Large Events tables', () => {
+  test('filters across event pages and keeps the last good page on cancellation or source change', async function () {
+    this.timeout(45000);
+    const manager = new TablePreviewManager(
+      vscode.extensions.getExtension(extensionId)!.extensionUri,
+    );
+    const folder = await mkdtemp(join(tmpdir(), 'bids-paged-events-'));
+    try {
+      const uri = vscode.Uri.file(join(folder, 'task-rest_events.tsv'));
+      const contents =
+        'onset\tduration\ttrial_type\n' +
+        '-1.0\tn/a\tearly\n'.repeat(120000) +
+        '0.000\t1.20\tlate trial\n'.repeat(50) +
+        '0.000\t1.20\tlate 0001\n';
+      await writeFile(uri.fsPath, contents);
+      await writeFile(
+        join(folder, 'task-rest_events.json'),
+        '{"trial_type":{"Description":"Recorded condition"}}',
+      );
+      const panel = await manager.open(uri, vscode.Uri.file(folder).toString());
+      assert.match(panel.title, /^Events/);
+      installControls(panel);
+      const click = (id: string, value?: string) =>
+        panel.webview.postMessage({ type: 'testControl', id, value });
+      const initial = await rendered(panel, 50, (s) =>
+        String(s.tableProgress).includes('Entire table checked'),
+      );
+      assert.equal(initial.title, 'Events');
+      assert.equal(initial.identifierColumn, '');
+      assert.deepEqual(initial.columnLabels, [
+        'Source line',
+        'onset (s)',
+        'duration (s)',
+        'trial_type',
+      ]);
+      await click('filter', 'LATE');
+      await click('apply-filter');
+      await rendered(
+        panel,
+        50,
+        (s) =>
+          String(s.tableProgress).includes('51 matches for “LATE”') &&
+          String(s.tableProgress).includes('Entire table checked'),
+      );
+      await click('next');
+      const last = await rendered(panel, 1, (s) => s.page === 1);
+      assert.deepEqual(last.displayedCells, ['0.000', '1.20', 'late 0001']);
+      assert.match(String(last.dictionaryText), /Recorded condition/);
+      await click('filter', 'absent');
+      await click('apply-filter');
+      await click('cancel-table');
+      const cancelled = await rendered(panel, 1, (s) =>
+        String(s.tableProgress).includes('Scan cancelled'),
+      );
+      assert.match(String(cancelled.tableProgress), /Coverage is incomplete/);
+      assert.deepEqual(cancelled.displayedCells, last.displayedCells);
+      assert.equal(await readFile(uri.fsPath, 'utf8'), contents);
+      await writeFile(uri.fsPath, contents + '1\t0\tnew\n');
+      await click('previous');
+      const stale = await rendered(panel, 1, (s) =>
+        String(s.tableProgress).includes('Scan failed'),
+      );
+      assert.deepEqual(stale.displayedCells, last.displayedCells);
+      await click('reload');
+      await rendered(
+        panel,
+        50,
+        (s) => s.page === 0 && String(s.tableProgress).includes('Entire table checked'),
+      );
     } finally {
       manager.dispose();
       await rm(folder, { recursive: true, force: true, maxRetries: 5 });

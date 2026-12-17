@@ -4,6 +4,10 @@ Record new changes under Unreleased. Released versions use `major.minor.patch`, 
 
 ## Unreleased
 
+### Added
+
+- Browse large Events tables in 50-row pages and filter across the entire source. Cancel a scan without losing the last completed page. The preview shows how many rows were checked and whether coverage is complete.
+
 ### Fixed
 
 - Update short voxel signal plots without waiting for a browser timer when moving the crosshair.

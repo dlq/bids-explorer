@@ -38,7 +38,7 @@ export interface SummaryTablePreview {
 /** Compatibility name for the original participant-only loader. */
 export type ParticipantsPreview = SummaryTablePreview;
 
-export interface ParticipantTablePage {
+export interface TablePageProgress {
   readonly page: number;
   readonly filter: string;
   readonly checked: number;
