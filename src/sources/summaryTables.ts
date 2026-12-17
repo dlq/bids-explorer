@@ -25,12 +25,21 @@ export async function loadSummaryTable(
     throw new Error(
       'Add the containing dataset to BIDS Explorer before previewing a session, scan or event table.',
     );
-  const result = await loadInheritedMetadata(datasetUri, uri, signal);
+  const dictionary = await loadTableDictionary(datasetUri, uri, signal);
   const table = await parseTable(
     await readTextSnapshot(uri, signal),
     signal,
     kind === 'sessions' ? 'session_id' : kind === 'scans' ? 'filename' : '',
   );
+  return Object.freeze({ kind, table, dictionary });
+}
+
+export async function loadTableDictionary(
+  datasetUri: string,
+  uri: string,
+  signal: AbortSignal,
+): Promise<SummaryTablePreview['dictionary']> {
+  const result = await loadInheritedMetadata(datasetUri, uri, signal);
   const sources = Object.freeze(
     result.sources.map((source) =>
       Object.freeze({
@@ -42,14 +51,10 @@ export async function loadSummaryTable(
     ),
   );
   return Object.freeze({
-    kind,
-    table,
-    dictionary: Object.freeze({
-      sourceUri: sources.at(-1)?.sourceUri ?? uri.replace(/\.tsv$/, '.json'),
-      status: result.status === 'unresolved' ? 'unavailable' : sources.length ? 'loaded' : 'absent',
-      error: result.issues.length ? result.issues.join('\n') : undefined,
-      fields: Object.freeze(result.fields.map((field) => field.value)),
-      sources,
-    }),
+    sourceUri: sources.at(-1)?.sourceUri ?? uri.replace(/\.tsv$/, '.json'),
+    status: result.status === 'unresolved' ? 'unavailable' : sources.length ? 'loaded' : 'absent',
+    error: result.issues.length ? result.issues.join('\n') : undefined,
+    fields: Object.freeze(result.fields.map((field) => field.value)),
+    sources,
   });
 }

@@ -1,4 +1,4 @@
-import { loadParticipantPreview, scanParticipantTable } from '../../sources/participantTablePaging';
+import { loadTablePreview, scanTablePage } from '../../sources/tablePaging';
 import { parseJsonMetadata, parseDatasetDescription } from '../../core/metadata';
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
@@ -382,8 +382,8 @@ void test('large archived participant tables keep the physical member and its co
       { name: 'participants.json', text: '{"group":{"Description":"Recorded cohort"}}' },
     ]);
     const uri = await ref('participants.tsv');
-    assert.equal((await loadParticipantPreview(uri, signal())).dictionary?.status, 'loaded');
-    const result = await scanParticipantTable(uri, 200, 'group', signal(), () => {});
+    assert.equal((await loadTablePreview(uri, signal())).dictionary?.status, 'loaded');
+    const result = await scanTablePage(uri, 200, 'group', signal(), () => {});
     assert.equal(result.data.table.snapshot.archiveSource?.memberPath, 'participants.tsv');
     assert.equal(result.progress.checked, 10001);
     assert.equal(result.data.table.rows.length, 1);
@@ -610,5 +610,35 @@ void test('image cache excludes overlapping clears and refuses unsafe activity s
     await rm(directory, { recursive: true });
     await symlink(folder, directory);
     await assert.rejects(cache.clear(), /ordinary private directory/);
+  });
+});
+
+void test('large ZIP events use the selected member and dictionary and reject a replaced archive', async () => {
+  await fixture(async (_folder, path, ref, write) => {
+    const name = 'task-rest_events.tsv';
+    const text =
+      'onset\tduration\ttrial_type\n' +
+      '0.000\t0.25\tstandard\n'.repeat(10001) +
+      '0.000\t0.25\ttarget';
+    await write([
+      { name: 'task-rest_events.json', text: '{"trial_type":{"Description":"Condition"}}' },
+      { name, text },
+    ]);
+    const original = await readFile(path);
+    const uri = await ref(name, 1);
+    const preview = await loadTablePreview(uri, signal());
+    assert.equal(preview.kind, 'events');
+    assert.equal(preview.dictionary?.sourceUri, await ref('task-rest_events.json', 0));
+    const result = await scanTablePage(uri, 0, 'target', signal(), () => {});
+    assert.equal(result.data.table.snapshot.archiveSource?.memberIndex, 1);
+    assert.equal(result.progress.checked, 10002);
+    assert.equal(result.progress.matched, 1);
+    assert.equal(result.data.table.rows[0].line, 10003);
+    assert.deepEqual(await readFile(path), original);
+    await write([{ name, text: 'onset\tduration\n0\t0' }]);
+    await assert.rejects(
+      scanTablePage(uri, 0, '', signal(), () => {}, result.data.table.snapshot),
+      /changed/i,
+    );
   });
 });

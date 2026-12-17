@@ -102,7 +102,7 @@ Find [open starter tasks](https://github.com/dlq/bids-explorer/issues?q=is%3Aiss
 
 ### Follow-ups without an assigned release
 
-Large event-table paging under [#15](https://github.com/dlq/bids-explorer/issues/15), access to existing QC reports and motion/confound plots remain useful follow-ups to scope separately. They do not hold up parameter comparison or whole-study review. Surface viewing, additional EEG/MEG formats, NiiVue plugins, derivative overlays and read-only external workflow awareness retain their existing investigations and no implementation release assignment. Choose a target from a concrete practitioner example and measured source/format needs.
+Access to existing QC reports and motion/confound plots remain useful follow-ups to scope separately. They do not hold up parameter comparison or whole-study review. Surface viewing, additional EEG/MEG formats, NiiVue plugins, derivative overlays and read-only external workflow awareness retain their existing investigations and no implementation release assignment. Choose a target from a concrete practitioner example and measured source/format needs.
 
 ## Parallel research track: embeddable web explorer and BrainBrowser
 
@@ -200,7 +200,7 @@ Recognize existing participant/run QC reports and derivative confound tables as 
 
 Build beyond bounded small-table snapshots without presenting unchecked rows as absent. Keep identifiers, dictionaries, join grain and source coverage understandable to researchers. Large-table handling precedes promises of cohort-scale external joins.
 
-- [Large participant/event-table paging (#15)](https://github.com/dlq/bids-explorer/issues/15).
+- [Large table paging (#15)](https://github.com/dlq/bids-explorer/issues/15) is available for participants and implemented for standalone Events previews pending release. The waveform viewer retains its own event limits.
 - [Explicit clinical table join design (#30)](https://github.com/dlq/bids-explorer/issues/30).
 
 High-priority directions from the tool comparison, to scope as separate issues before implementation:

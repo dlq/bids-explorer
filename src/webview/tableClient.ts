@@ -1,9 +1,9 @@
-import type { ParticipantTablePage, TableSnapshot, SummaryTablePreview } from '../core/tableTypes';
+import type { TablePageProgress, TableSnapshot, SummaryTablePreview } from '../core/tableTypes';
 declare function acquireVsCodeApi(): { postMessage(message: unknown): void };
 const api = acquireVsCodeApi();
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 let table: TableSnapshot | undefined, dictionary: SummaryTablePreview['dictionary'] | undefined;
-let tablePage: ParticipantTablePage | undefined;
+let tablePage: TablePageProgress | undefined;
 let paged = false;
 let scanning = false;
 let isEventsTable = false;
@@ -249,7 +249,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   const message = event.data;
   if (!message || typeof message !== 'object' || !('type' in message)) return;
   if (message.type === 'tableProgress' && 'progress' in message) {
-    const progress = message.progress as ParticipantTablePage;
+    const progress = message.progress as TablePageProgress;
     paged = true;
     scanning = progress.state === 'scanning';
     element('apply-filter').hidden = false;
@@ -317,7 +317,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
             : 'Participants';
   table = message.table as TableSnapshot;
   tablePage =
-    'tablePage' in message ? (message.tablePage as ParticipantTablePage | undefined) : undefined;
+    'tablePage' in message ? (message.tablePage as TablePageProgress | undefined) : undefined;
   paged = !!tablePage;
   scanning = false;
   element('apply-filter').hidden = !paged;
@@ -372,7 +372,7 @@ window.addEventListener('message', (event: MessageEvent<unknown>) => {
   render();
 });
 function requestPage(page: number, filter: string): void {
-  api.postMessage({ type: 'participantPage', page, filter });
+  api.postMessage({ type: 'requestTablePage', page, filter });
 }
 const applyFilter = () => requestPage(0, element<HTMLInputElement>('filter').value);
 element('apply-filter').addEventListener('click', applyFilter);
