@@ -8,6 +8,8 @@ updates:
       development-minor-patch:
         dependency-type: development
         update-types: [minor, patch]
+        # Test CLI upgrades must pass the minimum VS Code host independently.
+        exclude-patterns: ['@vscode/test-cli']
     ignore:
       # Raise this only alongside the minimum supported engines.vscode version.
       - dependency-name: '@types/vscode'
